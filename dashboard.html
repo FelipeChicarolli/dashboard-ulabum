@@ -51,14 +51,23 @@ select{background:#fff;border:1px solid var(--border);padding:9px 16px;border-ra
 .r-3 .c-map{grid-row:1 / span 2}
 .r-4{grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
 .r-5{grid-template-columns:repeat(3,minmax(0,1fr))}
+.r-6{grid-template-columns:repeat(2,minmax(0,1fr))}
+.r-1{grid-template-columns:minmax(0,1fr)}
+.quad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.quad h4{font-size:12.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:8px}
+.resumo{display:flex;gap:24px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:16px}
+.resumo strong{color:var(--text);font-size:15px}
+.up{color:#3f6212;font-weight:700}.down{color:#C2410C;font-weight:700}
+.poucos{opacity:.55}
 .row:last-child{margin-bottom:0}
 @media (max-width:1000px){
   .r-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .r-2,.r-3,.r-4,.r-5{grid-template-columns:minmax(0,1fr)}
+  .r-2,.r-3,.r-4,.r-5,.r-6{grid-template-columns:minmax(0,1fr)}
+  .quad{grid-template-columns:repeat(2,minmax(0,1fr))}
   .r-3{grid-template-rows:none}.r-3 .c-map{grid-row:auto}
   .brand-title{font-size:22px}
 }
-@media (max-width:560px){ .r-kpi{grid-template-columns:minmax(0,1fr)} #app{padding:12px} }
+@media (max-width:560px){ .r-kpi,.quad{grid-template-columns:minmax(0,1fr)} #app{padding:12px} }
 
 /* ---------- cartões ---------- */
 .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.03);
@@ -160,6 +169,19 @@ svg text{font-family:'Inter',sans-serif}
     <section class="card"><h3>Ranking de Vendedores</h3><div class="sub">Receita fechada, leads atendidos e conversão</div><div id="vend" class="grow"></div></section>
     <section class="card"><h3>Canais de Marketing</h3><div class="sub">Leads por canal de origem e taxa de conversão</div><div id="mkt" class="grow"></div></section>
     <section class="card"><h3>Negociações em Aberto</h3><div class="sub">Leads mais recentes ainda em negociação, para follow-up</div><div id="neg" class="grow"></div></section>
+  </div>
+
+  <div class="row r-6">
+    <section class="card"><h3>Margem por Cardápio</h3><div class="sub">Eventos fechados · margem = (valor − custo) / valor, só onde há custo registrado</div><div id="margCard" class="grow"></div></section>
+    <section class="card"><h3>Receita por Canal</h3><div class="sub">Fatia dos leads × fatia da receita · canal com muitos leads e pouca receita aparece em laranja</div><div id="canalRec" class="grow"></div></section>
+  </div>
+
+  <div class="row r-1">
+    <section class="card"><h3>Vendedores em Condições Iguais</h3><div class="sub">Esperado = média da empresa para o mesmo canal e tipo de evento, aplicada aos leads de cada vendedor</div><div id="vendJusto" class="grow"></div></section>
+  </div>
+
+  <div class="row r-1">
+    <section class="card"><h3>Perfil das Desistências</h3><div class="sub">Taxa de desistência = desistências / (clientes + desistências) · ignora o filtro de status · clique para filtrar</div><div id="desist"></div></section>
   </div>
 </div>
 <div id="tip"></div>
@@ -500,6 +522,110 @@ function renderNeg(){
     : '<div class="empty">Nenhuma negociação em aberto neste filtro.</div>';
 }
 
+
+/* ================= Margem por cardápio ================= */
+const COR_REC = '#8B5E3C';   // receita em marrom, igual ao mapa e à Evolução
+function margemDe(rs){
+  const comCusto = rs.filter(r => r.c != null && r.v != null);
+  const rec = sum(rs, r => r.v), recC = sum(comCusto, r => r.v), lucro = sum(comCusto, r => r.v - r.c);
+  return {n:rs.length, rec, lucro, marg: recC ? lucro/recC*100 : null, lucroEv: comCusto.length ? lucro/comCusto.length : null};
+}
+function renderMargem(dim, el){
+  const campo = DIMS[dim], rows = sel(dim).filter(isCli).filter(r => r[campo] != null), out = [];
+  by(rows, campo).forEach((rs, k) => out.push({k, ...margemDe(rs)}));
+  out.sort((a, b) => b.lucro - a.lucro);
+  const top = out, tot = margemDe(rows);
+  const mxM = Math.max(1, ...top.map(o => Math.abs(o.marg || 0)));
+  const barra = m => m == null ? '<span class="muted">sem custo</span>'
+    : `<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end"><div class="track" style="width:70px;height:7px;flex:none"><div class="fill" style="width:${Math.abs(m)/mxM*100}%;background:${m < 0 ? C.orange : C.dark}"></div></div><span class="bold" style="min-width:48px;text-align:right">${fmtPct(m)}</span></div>`;
+  document.getElementById(el).innerHTML = top.length ? `<table><thead><tr><th>${LABEL[dim]}</th><th class="num">Eventos</th><th class="num">Receita</th><th class="num">Lucro</th><th class="num">Margem</th><th class="num">Lucro/evento</th></tr></thead><tbody>` +
+    top.map(o => `<tr class="${st(dim, o.k).trim()}" ${dv(dim, o.k)}><td class="bold">${esc(o.k)}</td><td class="num">${fmtInt(o.n)}</td><td class="num">${fmtMoeda(o.rec)}</td>
+      <td class="num bold${o.lucro < 0 ? ' down' : ''}">${fmtMoeda(o.lucro)}</td><td class="num">${barra(o.marg)}</td><td class="num">${o.lucroEv == null ? '–' : fmtMoeda(o.lucroEv)}</td></tr>`).join('') +
+    `<tr class="total"><td>Total</td><td class="num">${fmtInt(tot.n)}</td><td class="num">${fmtMoeda(tot.rec)}</td><td class="num">${fmtMoeda(tot.lucro)}</td><td class="num">${tot.marg == null ? '–' : fmtPct(tot.marg)}</td><td class="num">${tot.lucroEv == null ? '–' : fmtMoeda(tot.lucroEv)}</td></tr></tbody></table>`
+    : '<div class="empty">Sem eventos fechados para este filtro.</div>';
+}
+
+/* ================= Receita por canal ================= */
+function renderCanalRec(){
+  const b = sel('mkt'), out = [];
+  by(b, 'm').forEach((rs, k) => { const cl = rs.filter(isCli); out.push({k, leads:rs.length, cli:cl.length, rec:sum(cl, r => r.v)}); });
+  const tL = sum(out, o => o.leads), tR = sum(out, o => o.rec);
+  out.forEach(o => { o.pL = tL ? o.leads/tL*100 : 0; o.pR = tR ? o.rec/tR*100 : 0; o.idx = o.pL ? o.pR/o.pL : 0; });
+  out.sort((a, b2) => b2.rec - a.rec || b2.leads - a.leads);
+  const mx = Math.max(1, ...out.map(o => Math.max(o.pL, o.pR)));
+  document.getElementById('canalRec').innerHTML = out.length ? `<table><thead><tr><th>Canal</th><th>Leads <span style="color:${C.dark}">■</span> × Receita <span style="color:${COR_REC}">■</span></th><th class="num">Conversão</th><th class="num">Receita/lead</th><th class="num">Ticket</th><th class="num">Rende</th></tr></thead><tbody>` +
+    out.map(o => `<tr class="${st('mkt', o.k).trim()}" ${dv('mkt', o.k)}><td class="bold">${esc(o.k)}</td>
+      <td style="min-width:150px"><div style="display:flex;flex-direction:column;gap:3px">
+        <div style="display:flex;align-items:center;gap:6px"><div class="track" style="height:6px"><div class="fill" style="width:${o.pL/mx*100}%;background:${C.dark}"></div></div><span class="muted" style="font-size:11.5px;min-width:42px;text-align:right">${fmtPct(o.pL)}</span></div>
+        <div style="display:flex;align-items:center;gap:6px"><div class="track" style="height:6px"><div class="fill" style="width:${o.pR/mx*100}%;background:${COR_REC}"></div></div><span class="muted" style="font-size:11.5px;min-width:42px;text-align:right">${fmtPct(o.pR)}</span></div></div></td>
+      <td class="num" ${tipAttr(`<b>${esc(o.k)}</b><br>${fmtInt(o.cli)} clientes de ${fmtInt(o.leads)} leads`)}><span class="bold">${fmtPct(o.leads ? o.cli/o.leads*100 : 0)}</span>
+        <div class="muted" style="font-size:11px">${fmtInt(o.cli)}/${fmtInt(o.leads)}</div></td>
+      <td class="num bold">${fmtMoeda(o.leads ? o.rec/o.leads : 0)}</td><td class="num">${o.cli ? fmtMoeda(o.rec/o.cli) : '–'}</td>
+      <td class="num ${o.idx >= 1 ? 'up' : o.idx < .8 ? 'down' : ''}" ${tipAttr(`<b>${esc(o.k)}</b><br>${fmtPct(o.pL)} dos leads geram ${fmtPct(o.pR)} da receita`)}>${o.idx.toFixed(2).replace('.', ',')}×</td></tr>`).join('') +
+    `</tbody></table><div class="note">"Rende" = fatia da receita ÷ fatia dos leads. Acima de 1× o canal traz receita acima do seu volume; abaixo de 0,8× fica em laranja.</div>`
+    : '<div class="empty">Sem dados para este filtro.</div>';
+}
+
+/* ================= Vendedores em condições iguais ================= */
+function renderVendJusto(){
+  const b = sel('vend'), seg = r => r.m + '|' + r.t, base = new Map();
+  b.forEach(r => { const k = seg(r), o = base.get(k) || base.set(k, {n:0, cli:0, rec:0}).get(k); o.n++; if(isCli(r)){ o.cli++; o.rec += +r.v || 0; } });
+  const out = [];
+  by(b, 'vd').forEach((rs, k) => {
+    const cl = rs.filter(isCli), esp = sum(rs, r => { const o = base.get(seg(r)); return o.n ? o.cli/o.n : 0; });
+    const tkEsp = cl.length ? sum(cl, r => { const o = base.get(seg(r)); return o.cli ? o.rec/o.cli : 0; })/cl.length : 0;
+    const rec = sum(cl, r => r.v);
+    out.push({k, n:rs.length, cli:cl.length, conv:rs.length ? cl.length/rs.length*100 : 0, convEsp:rs.length ? esp/rs.length*100 : 0,
+              dif:rs.length ? (cl.length - esp)/rs.length*100 : 0, tk:cl.length ? rec/cl.length : 0, tkEsp});
+  });
+  out.sort((a, b2) => b2.dif - a.dif);
+  const sinal = (v, txt) => `<span class="${v > .05 ? 'up' : v < -.05 ? 'down' : 'muted'}">${v > 0 ? '+' : ''}${txt}</span>`;
+  document.getElementById('vendJusto').innerHTML = out.length ? `<table><thead><tr><th>Vendedor</th><th class="num">Leads</th><th class="num">Conversão</th><th class="num">Esperada</th><th class="num">Diferença</th><th class="num">Ticket vs esperado</th></tr></thead><tbody>` +
+    out.map(o => { const dTk = o.tkEsp ? (o.tk/o.tkEsp - 1)*100 : 0;
+      return `<tr class="${(st('vend', o.k) + (o.n < 10 ? ' poucos' : '')).trim()}" ${dv('vend', o.k)} ${tipAttr(`<b>${esc(o.k)}</b><br>${fmtInt(o.cli)} de ${fmtInt(o.n)} leads fechados<br>Ticket real: ${fmtMoeda(o.tk)}<br>Ticket esperado: ${fmtMoeda(o.tkEsp)}${o.n < 10 ? '<br><i>Poucos leads: leitura instável</i>' : ''}`)}>
+      <td class="bold">${esc(o.k)}</td><td class="num">${fmtInt(o.n)}</td><td class="num bold">${fmtPct(o.conv)}</td><td class="num muted">${fmtPct(o.convEsp)}</td>
+      <td class="num">${sinal(o.dif, fmtPct(o.dif).replace('%', ' p.p.'))}</td><td class="num">${o.cli ? sinal(dTk, fmtPct(dTk)) : '<span class="muted">–</span>'}</td></tr>`; }).join('') +
+    `</tbody></table><div class="note">Diferença positiva = converte mais do que a empresa converteria com os mesmos leads. Linhas apagadas têm menos de 10 leads.</div>`
+    : '<div class="empty">Sem dados para este filtro.</div>';
+}
+
+/* ================= Perfil das desistências ================= */
+function faixasValor(rows){
+  const vs = rows.map(r => r.v).filter(v => v != null).sort((a, b) => a - b);
+  if(vs.length < 8) return {faixa: v => v == null ? 'Sem valor' : 'Todos os valores', ordem: ['Todos os valores', 'Sem valor']};
+  const q = f => vs[Math.floor((vs.length - 1)*f)], cortes = [...new Set([q(.25), q(.5), q(.75)])];
+  const rot = i => i === 0 ? `Até ${fmtK(cortes[0])}` : i === cortes.length ? `Acima de ${fmtK(cortes[i-1])}` : `${fmtK(cortes[i-1])} a ${fmtK(cortes[i])}`;
+  const ordem = cortes.map((_, i) => rot(i)).concat(rot(cortes.length), 'Sem valor');
+  return {faixa: v => { if(v == null) return 'Sem valor'; let i = 0; while(i < cortes.length && v > cortes[i]) i++; return rot(i); }, ordem};
+}
+function renderDesist(){
+  const dec = sel('status').filter(r => r.s === CLI || r.s === DES), des = dec.filter(r => r.s === DES);
+  const {faixa, ordem: ordemFaixa} = faixasValor(dec);
+  const painel = (titulo, chave, dim, ordemFixa) => {
+    const g = new Map();
+    dec.forEach(r => { const k = chave(r) ?? 'Não informado', o = g.get(k) || g.set(k, {n:0, d:0}).get(k); o.n++; if(r.s === DES) o.d++; });
+    let it = [...g].map(([k, o]) => ({k, n:o.n, d:o.d, t:o.n ? o.d/o.n*100 : 0}));
+    if(ordemFixa) it.sort((a, b) => ordemFixa.indexOf(a.k) - ordemFixa.indexOf(b.k)); else it.sort((a, b) => b.t - a.t || b.n - a.n);
+    it = it.slice(0, 7);
+    const corpo = it.length ? it.map(o => {
+      const clicavel = dim && o.k !== 'Não informado';
+      return `<div class="clk${clicavel ? st(dim, o.k) : ''}${o.n < 5 ? ' poucos' : ''}" ${clicavel ? dv(dim, o.k) : ''} ${tipAttr(`<b>${esc(o.k)}</b><br>${fmtInt(o.d)} desistências de ${fmtInt(o.n)} decididos`)}>
+        <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span style="font-weight:500">${esc(o.k)}</span><span><span class="muted">${fmtInt(o.d)}/${fmtInt(o.n)} · </span><strong>${fmtPct(o.t)}</strong></span></div>
+        <div class="track" style="height:7px"><div class="fill" style="width:${o.t}%;background:${C.orange}"></div></div></div>`; }).join('')
+      : '<div class="empty">Sem dados.</div>';
+    return `<div><h4>${titulo}</h4>${corpo}</div>`;
+  };
+  const taxa = dec.length ? des.length/dec.length*100 : 0;
+  document.getElementById('desist').innerHTML = dec.length ? `<div class="resumo">
+      <span>Taxa de desistência <strong class="down">${fmtPct(taxa)}</strong></span>
+      <span>Desistências <strong>${fmtInt(des.length)}</strong></span>
+      <span>Valor perdido <strong>${fmtMoeda(sum(des, r => r.v))}</strong></span>
+      <span>Valor médio perdido <strong>${des.length ? fmtMoeda(sum(des, r => r.v)/des.length) : '–'}</strong></span></div>
+    <div class="quad">${painel('Canal', r => r.m, 'mkt')}${painel('Tipo de evento', r => r.t, 'tipo')}${painel('Forma de pagamento', r => r.p, 'pag')}${painel('Faixa de valor', r => faixa(r.v), null, ordemFaixa)}</div>
+    <div class="note">Itens apagados têm menos de 5 leads decididos. Faixas de valor = quartis dos valores do período.</div>`
+    : '<div class="empty">Sem leads decididos para este filtro.</div>';
+}
+
 /* ================= filtros / cabeçalho ================= */
 function renderFilterbar(){
   const ks = Object.keys(F), fb = document.getElementById('filterbar');
@@ -516,6 +642,7 @@ function fit(){ try{ const fe = window.frameElement; if(fe) fe.style.height = (d
 function render(){
   renderFilterbar(); renderKpis(); renderEvol(); renderStatus(); renderMap(); renderRegiao(); renderPagto();
   renderTemas(); renderTipo(); renderCardapio(); renderVend(); renderMkt(); renderNeg();
+  renderMargem('card', 'margCard'); renderCanalRec(); renderVendJusto(); renderDesist();
   if(MAP) MAP.invalidateSize(); fit(); saveState();
 }
 
