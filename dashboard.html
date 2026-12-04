@@ -125,7 +125,7 @@ svg text{font-family:'Inter',sans-serif}
   <div class="header">
     <div class="brand"><div class="brand-icon">🎉</div>
       <div><div class="brand-sub">Casa de Festas Ulabum</div><div class="brand-title">Painel Comercial do Buffet</div></div></div>
-    <div class="hctl"><span class="upd" id="upd"></span><span class="pill" id="pill"></span><select id="selAno" aria-label="Período"></select></div>
+    <div class="hctl"><span class="upd" id="upd"></span><span class="pill" id="pill"></span><select id="selMes" aria-label="Mês"></select><select id="selAno" aria-label="Período"></select></div>
   </div>
   <div class="filterbar" id="filterbar"></div>
 
@@ -161,12 +161,15 @@ svg text{font-family:'Inter',sans-serif}
 <script>
 const D = __DADOS_JSON__;
 const ROWS = D.rows, LOCS = D.locs;
+ROWS.forEach(r => { r.mo = r.d ? r.d.slice(5, 7) : null; });   // mês ('01'..'12') da data de interesse
 
 /* ================= constantes ================= */
 const C = {green:'#c6cf9f', olive:'#e4e8d1', mid:'#abb86f', orange:'#F26B1D', yellow:'#F4C430', dark:'#859442', g900:'#545e26', g50:'#eaedd8', muted:'#6B7280'};
 const CLI='Tornou-se cliente', NEG='Em negociação', DES='Desistência';
-const DIMS = {ano:'a', tipo:'t', status:'s', pag:'p', card:'k', tema:'h', mkt:'m', vend:'vd', local:'l', regiao:'rg'};
-const LABEL = {ano:'Ano', tipo:'Tipo', status:'Status', pag:'Pagamento', card:'Cardápio', tema:'Tema', mkt:'Canal', vend:'Vendedor', local:'Local', regiao:'Região'};
+const DIMS = {ano:'a', mes:'mo', tipo:'t', status:'s', pag:'p', card:'k', tema:'h', mkt:'m', vend:'vd', local:'l', regiao:'rg'};
+const LABEL = {ano:'Ano', mes:'Mês', tipo:'Tipo', status:'Status', pag:'Pagamento', card:'Cardápio', tema:'Tema', mkt:'Canal', vend:'Vendedor', local:'Local', regiao:'Região'};
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const VAL_NOME = {mes: v => MESES[+v - 1] || v};   // como mostrar o valor do filtro no chip
 const STATUS_NOME = {[CLI]:'Tornaram-se clientes', [NEG]:'Em negociação', [DES]:'Desistências'};
 const F = {};                       // filtros ativos: dimensão -> valor (texto)
 let mapMetric = 'receita';
@@ -468,9 +471,10 @@ function renderNeg(){
 function renderFilterbar(){
   const ks = Object.keys(F), fb = document.getElementById('filterbar');
   fb.innerHTML = ks.length
-    ? ks.map(d => `<span class="chip">${LABEL[d]}: ${esc(F[d])}<button data-clear="${d}" title="Remover filtro">✕</button></span>`).join('') + `<button class="btn-clear" data-clear="*">Limpar filtros</button>`
+    ? ks.map(d => `<span class="chip">${LABEL[d]}: ${esc(VAL_NOME[d] ? VAL_NOME[d](F[d]) : F[d])}<button data-clear="${d}" title="Remover filtro">✕</button></span>`).join('') + `<button class="btn-clear" data-clear="*">Limpar filtros</button>`
     : `<span class="hint">💡 Clique em uma barra, bolha, linha ou fatia para filtrar todo o painel. Clique novamente para remover o filtro.</span>`;
   document.getElementById('selAno').value = F.ano === undefined ? 'TODOS' : F.ano;
+  document.getElementById('selMes').value = F.mes === undefined ? 'TODOS' : F.mes;
 }
 function toggle(dim, val){ val = String(val); if(F[dim] === val) delete F[dim]; else F[dim] = val; render(); }
 
@@ -497,6 +501,10 @@ document.addEventListener('click', e => {
 const selAno = document.getElementById('selAno');
 selAno.innerHTML = '<option value="TODOS">📅 Todos os anos</option>' + ANOS.slice().reverse().map(a => `<option value="${a}">📅 Ano ${a}</option>`).join('');
 selAno.addEventListener('change', () => { if(selAno.value === 'TODOS') delete F.ano; else F.ano = selAno.value; render(); });
+
+const selMes = document.getElementById('selMes');
+selMes.innerHTML = '<option value="TODOS">🗓️ Todos os meses</option>' + MESES.map((n, i) => `<option value="${String(i+1).padStart(2,'0')}">🗓️ ${n}</option>`).join('');
+selMes.addEventListener('change', () => { if(selMes.value === 'TODOS') delete F.mes; else F.mes = selMes.value; render(); });
 
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 120); });
 const _view = loadState(); initMap(_view); render();
