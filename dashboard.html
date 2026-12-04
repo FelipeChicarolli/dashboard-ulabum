@@ -29,6 +29,9 @@ body{font-family:'Inter',sans-serif;color:var(--text);-webkit-font-smoothing:ant
 .upd{font-size:12px;color:rgba(255,255,255,.9);font-weight:500}
 .hctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pill{background:rgba(255,255,255,.95);color:var(--g900);padding:9px 18px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.btn-hclear{background:rgba(255,255,255,.95);border:1px solid var(--border);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--g900);cursor:pointer;font-family:inherit;white-space:nowrap}
+.btn-hclear:hover:not(:disabled){background:#fff;border-color:var(--mid)}
+.btn-hclear:disabled{opacity:.5;cursor:default}
 select{background:#fff;border:1px solid var(--border);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;font-family:inherit}
 
 /* ---------- barra de filtros ---------- */
@@ -99,7 +102,10 @@ tr.total td{border-top:2px solid var(--border);border-bottom:none;font-weight:70
 tr[data-dim]:hover td{background:#f4f5ed}
 tr.sel td{background:var(--g50)}
 tr.dim td{opacity:.5}
-.hit{fill:transparent}.hit:hover{fill:rgba(198,207,159,.30)}
+.hit{fill:transparent}.hit:hover{fill:rgba(17,24,39,.04)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.sw.ln{height:3px;width:16px;border-radius:2px;vertical-align:3px}
+.ax-t{font-size:11px;font-weight:600;fill:#6B7280}
 .slice{transition:opacity .12s}
 svg text{font-family:'Inter',sans-serif}
 .ax{font-size:11px;fill:#6B7280}
@@ -107,6 +113,12 @@ svg text{font-family:'Inter',sans-serif}
 .seg{display:inline-flex;background:#F3F4F6;border-radius:999px;padding:3px;margin-bottom:12px;align-self:flex-start}
 .seg button{border:none;background:transparent;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit}
 .seg button.on{background:#fff;color:var(--g900);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.seg button[data-metric]::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--mc);opacity:.55}
+.seg button[data-metric].on::before{opacity:1}
+.seg button[data-metric=receita]{--mc:#8B5E3C}.seg button[data-metric=receita].on{color:#5C3A21}
+.seg button[data-metric=leads]{--mc:#3B82F6}.seg button[data-metric=leads].on{color:#1D4ED8}
+.seg button[data-metric=fechados]{--mc:#abb86f}.seg button[data-metric=fechados].on{color:#6f7c34}
+.seg button[data-metric=todos]{--mc:conic-gradient(#3B82F6 0 33.3%,#abb86f 0 66.6%,#8B5E3C 0)}
 #map{flex:1;min-height:560px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#f0f2e6}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 #tip{position:fixed;display:none;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px;
@@ -119,20 +131,20 @@ svg text{font-family:'Inter',sans-serif}
   <div class="header">
     <div class="brand"><div class="brand-icon">🎉</div>
       <div><div class="brand-sub">Casa de Festas Ulabum</div><div class="brand-title">Painel Comercial do Buffet</div></div></div>
-    <div class="hctl"><span class="upd" id="upd"></span><span class="pill" id="pill"></span><select id="selAno" aria-label="Período"></select></div>
+    <div class="hctl"><span class="upd" id="upd"></span><span class="pill" id="pill"></span><select id="selMes" aria-label="Mês"></select><select id="selAno" aria-label="Período"></select><button class="btn-hclear" id="btnLimpar" data-clear="*" title="Remover todos os filtros">✕ Limpar filtros</button></div>
   </div>
   <div class="filterbar" id="filterbar"></div>
 
   <div class="row r-kpi" id="kpis"></div>
 
   <div class="row r-2">
-    <section class="card"><h3>Evolução de Leads, Clientes e Receita</h3><div class="sub">Por ano do evento · clique em um ano para filtrar</div><div id="evol" class="grow"></div></section>
+    <section class="card"><h3>Evolução de Leads, Clientes e Receita</h3><div class="sub" id="evolSub">Por ano do evento · clique em um ano para filtrar</div><div id="evol" class="grow"></div></section>
     <section class="card"><h3>Status de Leads</h3><div class="sub">Situação atual de todos os leads do período</div><div id="status" class="grow"></div></section>
   </div>
 
   <div class="row r-3">
     <section class="card c-map"><h3>Mapa de Vendas por Localidade</h3><div class="sub">Cada bolha é um bairro/cidade · clique em uma bolha para filtrar</div>
-      <div class="seg" id="seg"><button data-metric="receita" class="on">Receita fechada</button><button data-metric="leads">Leads</button><button data-metric="fechados">Eventos fechados</button></div>
+      <div class="seg" id="seg"><button data-metric="todos">Todos</button><button data-metric="receita" class="on">Receita fechada</button><button data-metric="leads">Leads</button><button data-metric="fechados">Eventos fechados</button></div>
       <div id="map"></div><div class="note" id="mapnote"></div></section>
     <section class="card"><h3>Receita por Região</h3><div class="sub">Eventos fechados, da maior para a menor receita</div><div id="regiao" class="grow"></div></section>
     <section class="card"><h3>Formas de Pagamento</h3><div class="sub">Eventos fechados por meio de pagamento</div><div id="pagto" class="grow"></div></section>
@@ -155,12 +167,15 @@ svg text{font-family:'Inter',sans-serif}
 <script>
 const D = __DADOS_JSON__;
 const ROWS = D.rows, LOCS = D.locs;
+ROWS.forEach(r => { r.mo = r.d ? r.d.slice(5, 7) : null; });   // mês ('01'..'12') da data de interesse
 
 /* ================= constantes ================= */
 const C = {green:'#c6cf9f', olive:'#e4e8d1', mid:'#abb86f', orange:'#F26B1D', yellow:'#F4C430', dark:'#859442', g900:'#545e26', g50:'#eaedd8', muted:'#6B7280'};
 const CLI='Tornou-se cliente', NEG='Em negociação', DES='Desistência';
-const DIMS = {ano:'a', tipo:'t', status:'s', pag:'p', card:'k', tema:'h', mkt:'m', vend:'vd', local:'l', regiao:'rg'};
-const LABEL = {ano:'Ano', tipo:'Tipo', status:'Status', pag:'Pagamento', card:'Cardápio', tema:'Tema', mkt:'Canal', vend:'Vendedor', local:'Local', regiao:'Região'};
+const DIMS = {ano:'a', mes:'mo', tipo:'t', status:'s', pag:'p', card:'k', tema:'h', mkt:'m', vend:'vd', local:'l', regiao:'rg'};
+const LABEL = {ano:'Ano', mes:'Mês', tipo:'Tipo', status:'Status', pag:'Pagamento', card:'Cardápio', tema:'Tema', mkt:'Canal', vend:'Vendedor', local:'Local', regiao:'Região'};
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const VAL_NOME = {mes: v => MESES[+v - 1] || v};   // como mostrar o valor do filtro no chip
 const STATUS_NOME = {[CLI]:'Tornaram-se clientes', [NEG]:'Em negociação', [DES]:'Desistências'};
 const F = {};                       // filtros ativos: dimensão -> valor (texto)
 let mapMetric = 'receita';
@@ -220,22 +235,34 @@ function renderKpis(){
 }
 
 /* ================= Evolução (SVG) ================= */
+const EV = {leads:'#3B82F6', cli:C.mid, rec:'#8B5E3C'};
 function smooth(p){
   if(p.length < 2) return '';
   let d = `M${p[0][0]},${p[0][1]}`;
   for(let i=0;i<p.length-1;i++){
     const p0=p[i-1]||p[i], p1=p[i], p2=p[i+1], p3=p[i+2]||p2, t=.18;
-    d += `C${p1[0]+(p2[0]-p0[0])*t},${p1[1]+(p2[1]-p0[1])*t} ${p2[0]-(p3[0]-p1[0])*t},${p2[1]-(p3[1]-p1[1])*t} ${p2[0]},${p2[1]}`;
+    // prende os pontos de controle entre p1 e p2 para a curva não ultrapassar os valores reais (ex.: ficar abaixo de zero)
+    const lo = Math.min(p1[1], p2[1]), hi = Math.max(p1[1], p2[1]), cl = y => Math.min(hi, Math.max(lo, y));
+    d += `C${p1[0]+(p2[0]-p0[0])*t},${cl(p1[1]+(p2[1]-p0[1])*t)} ${p2[0]-(p3[0]-p1[0])*t},${cl(p2[1]-(p3[1]-p1[1])*t)} ${p2[0]},${p2[1]}`;
   }
   return d;
 }
 const rrTop = (x,y,w,h,r) => { r=Math.min(r,w/2,h); return h<=0 ? '' : `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`; };
 
 function renderEvol(){
-  const el = document.getElementById('evol'), b = sel('ano');
-  const g = by(b, 'a');
-  const data = ANOS.map(a => { const rs = g.get(a)||[], cl = rs.filter(isCli); return {ano:a, leads:rs.length, cli:cl.length, rec:sum(cl, r=>r.v)}; });
-  const W = Math.max(320, el.clientWidth || 700), H = 330, m = {l:46, r:80, t:12, b:30}, pw = W-m.l-m.r, ph = H-m.t-m.b;
+  // com um ano escolhido, o gráfico mostra os 12 meses desse ano; sem ano, mostra a série anual
+  const mensal = F.ano !== undefined;
+  const dim = mensal ? 'mes' : 'ano', campo = DIMS[dim];
+  const el = document.getElementById('evol'), b = sel(dim);
+  const g = by(b, campo);
+  const chaves = mensal ? MESES.map((_, i) => String(i+1).padStart(2, '0')) : ANOS;
+  const data = chaves.map((k, i) => { const rs = g.get(k)||[], cl = rs.filter(isCli);
+    return {key:k, rot: mensal ? MESES[i].slice(0,3) : String(k), nome: mensal ? `${MESES[i]} de ${F.ano}` : String(k),
+            leads:rs.length, cli:cl.length, rec:sum(cl, r=>r.v)}; });
+  document.getElementById('evolSub').textContent = mensal
+    ? `Mês a mês de ${F.ano} · clique em um mês para filtrar`
+    : 'Por ano do evento · clique em um ano para filtrar';
+  const W = Math.max(320, el.clientWidth || 700), H = 344, m = {l:46, r:80, t:26, b:30}, pw = W-m.l-m.r, ph = H-m.t-m.b;
   const band = pw/Math.max(1,data.length);
   const mxL = 4*niceStep(Math.max(1, ...data.map(d=>d.leads))/4), mxR = 4*niceStep(Math.max(1, ...data.map(d=>d.rec))/4);
   const yL = v => m.t+ph-(v/mxL)*ph, yR = v => m.t+ph-(v/mxR)*ph;
@@ -246,23 +273,28 @@ function renderEvol(){
       <text class="ax" x="${m.l-8}" y="${gy+4}" text-anchor="end">${fmtInt(i*mxL/4)}</text>
       <text class="ax" x="${W-m.r+8}" y="${gy+4}">${fmtK(i*mxR/4)}</text>`;
   }
+  s += `<text class="ax-t" x="${m.l-8}" y="12" text-anchor="end">Qtd.</text>
+    <text class="ax-t" x="${W-m.r+8}" y="12">Receita</text>`;
   const bw = Math.min(26, band*.3), pts = [];
   data.forEach((d,i) => {
-    const cx = m.l+band*(i+.5), op = F.ano !== undefined && String(d.ano) !== F.ano ? .3 : 1;
-    s += `<path d="${rrTop(cx-bw-1, yL(d.leads), bw, m.t+ph-yL(d.leads), 4)}" fill="${C.green}" opacity="${op}"/>`;
-    s += `<path d="${rrTop(cx+1, yL(d.cli), bw, m.t+ph-yL(d.cli), 4)}" fill="${C.dark}" opacity="${op}"/>`;
+    const cx = m.l+band*(i+.5), op = F[dim] !== undefined && String(d.key) !== F[dim] ? .3 : 1;
+    s += `<path d="${rrTop(cx-bw-1, yL(d.leads), bw, m.t+ph-yL(d.leads), 4)}" fill="${EV.leads}" opacity="${op}"/>`;
+    s += `<path d="${rrTop(cx+1, yL(d.cli), bw, m.t+ph-yL(d.cli), 4)}" fill="${EV.cli}" opacity="${op}"/>`;
     pts.push([cx, yR(d.rec), op]);
-    s += `<text class="ax" x="${cx}" y="${H-8}" text-anchor="middle" style="font-weight:${op===1&&F.ano!==undefined?700:500}">${d.ano}</text>`;
+    s += `<text class="ax" x="${cx}" y="${H-8}" text-anchor="middle" style="font-weight:${op===1&&F[dim]!==undefined?700:500}">${d.rot}</text>`;
   });
-  s += `<path d="${smooth(pts)}" fill="none" stroke="${C.orange}" stroke-width="2.5"/>`;
-  pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${C.orange}" stroke="#fff" stroke-width="1.5" opacity="${p[2]}"/>`);
+  s += `<path d="${smooth(pts)}" fill="none" stroke="${EV.rec}" stroke-width="2.5"/>`;
+  pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${EV.rec}" stroke="#fff" stroke-width="1.5" opacity="${p[2]}"/>`);
   data.forEach((d,i) => {
-    const tip = `<b>${d.ano}</b><br>Leads: ${fmtInt(d.leads)}<br>Clientes: ${fmtInt(d.cli)}<br>Receita: ${fmtMoeda(d.rec)}`;
-    s += `<rect class="hit" ${dv('ano', d.ano)} ${tipAttr(tip)} x="${m.l+band*i}" y="${m.t}" width="${band}" height="${ph+m.b}"/>`;
+    const tip = `<b>${d.nome}</b>`
+      + `<br><i class="sw" style="background:${EV.leads}"></i>Leads: <b>${fmtInt(d.leads)}</b>`
+      + `<br><i class="sw" style="background:${EV.cli}"></i>Clientes: <b>${fmtInt(d.cli)}</b> (${fmtPct(d.leads ? d.cli/d.leads*100 : 0)})`
+      + `<br><i class="sw ln" style="background:${EV.rec}"></i>Receita: <b>${fmtMoeda(d.rec)}</b>`;
+    s += `<rect class="hit" ${dv(dim, d.key)} ${tipAttr(tip)} x="${m.l+band*i}" y="${m.t}" width="${band}" height="${ph+m.b}"/>`;
   });
   s += '</svg>';
-  el.innerHTML = s + `<div class="legend"><span><i class="dot" style="background:${C.green}"></i>Leads</span>
-    <span><i class="dot" style="background:${C.dark}"></i>Clientes</span><span><i class="dot" style="background:${C.orange}"></i>Receita (R$)</span></div>`;
+  el.innerHTML = s + `<div class="legend"><span><i class="sw" style="background:${EV.leads}"></i>Leads (barra, eixo esquerdo)</span>
+    <span><i class="sw" style="background:${EV.cli}"></i>Clientes (barra, eixo esquerdo)</span><span><i class="sw ln" style="background:${EV.rec}"></i>Receita (linha, eixo direito)</span></div>`;
 }
 
 /* ================= Status de leads ================= */
@@ -306,10 +338,22 @@ function initMap(view){
   MAP.on('click', () => MAP.scrollWheelZoom.enable());
   box.addEventListener('mouseleave', () => MAP.scrollWheelZoom.disable());
 }
+// cor de cada métrica do mapa: marrom para receita, verde para eventos fechados, azul para leads.
+// Laranja e vermelho ficam reservados para alertas e erros.
+const MAPCOR = {
+  receita:  {fill:'#8B5E3C', stroke:'#5C3A21', sel:'#3B2414'},
+  leads:    {fill:'#3B82F6', stroke:'#1D4ED8', sel:'#1E3A8A'},
+  fechados: {fill:C.mid,     stroke:C.dark,    sel:C.g900}
+};
 function renderMap(){
   const NOMES = {receita:'receita fechada', leads:'leads', fechados:'eventos fechados'};
+  const todos = mapMetric === 'todos';
+  const metricas = todos ? ['leads', 'fechados', 'receita'] : [MAPCOR[mapMetric] ? mapMetric : 'receita'];
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.metric === mapMetric));
-  document.getElementById('mapnote').textContent = `Tamanho da bolha = ${NOMES[mapMetric]}. Passe o mouse para ver os detalhes; use o scroll (após clicar no mapa) para dar zoom.`;
+  document.getElementById('mapnote').textContent = (todos
+      ? 'Bolhas sobrepostas: azul = leads, verde = eventos fechados, marrom = receita fechada (cada uma na sua escala).'
+      : `Tamanho da bolha = ${NOMES[metricas[0]]}.`)
+    + ' Passe o mouse para ver os detalhes; use o scroll (após clicar no mapa) para dar zoom.';
   if(!MAP) return;
   const b = sel('local'), agg = [];
   by(b, 'l').forEach((rs, key) => {
@@ -317,18 +361,32 @@ function renderMap(){
     const cl = rs.filter(isCli);
     agg.push({key, loc, leads:rs.length, fechados:cl.length, receita:sum(cl, r=>r.v)});
   });
-  const items = agg.filter(a => a[mapMetric] > 0).sort((a,b2) => b2[mapMetric]-a[mapMetric]);   // maiores primeiro => menores por cima
+  const m0 = metricas[0];
+  const items = agg.filter(a => metricas.some(m => a[m] > 0)).sort((a,b2) => b2[m0]-a[m0]);   // maiores primeiro => menores por cima
   LAYER.clearLayers();
-  const mx = Math.max(1, ...items.map(a => a[mapMetric])), has = F.local !== undefined;
+  const mx = {}; metricas.forEach(m => mx[m] = Math.max(1, ...items.map(a => a[m])));
+  const has = F.local !== undefined;
+  const dot = c => `<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:5px"></i>`;
   items.forEach(a => {
     const isSel = has && F.local === a.key;
-    const mk = L.circleMarker([a.loc.lat, a.loc.lon], {
-      radius: 7 + 33*Math.sqrt(a[mapMetric]/mx),
-      color: isSel ? C.g900 : C.dark, weight: isSel ? 3 : 1.5, opacity: has && !isSel ? .45 : .9,
-      fillColor: C.mid, fillOpacity: isSel ? .6 : (has ? .12 : .35)
-    }).addTo(LAYER);
-    mk.bindTooltip(`<b>${esc(a.loc.bairro)}, ${esc(a.loc.cidade)}</b><br>Região: ${esc(a.loc.regiao)}<br>Leads: ${fmtInt(a.leads)}<br>Eventos fechados: ${fmtInt(a.fechados)}<br>Receita: ${fmtMoeda(a.receita)}`, {sticky:true});
-    mk.on('click', ev => { if(ev.originalEvent) ev.originalEvent.stopPropagation(); toggle('local', a.key); });
+    const tip = `<b>${esc(a.loc.bairro)}, ${esc(a.loc.cidade)}</b><br>Região: ${esc(a.loc.regiao)}`
+      + `<br>${dot(MAPCOR.leads.fill)}Leads: ${fmtInt(a.leads)}`
+      + `<br>${dot(MAPCOR.fechados.fill)}Eventos fechados: ${fmtInt(a.fechados)}`
+      + `<br>${dot(MAPCOR.receita.fill)}Receita: ${fmtMoeda(a.receita)}`;
+    // em "Todos", desenha da maior para a menor bolha para que as três fiquem visíveis
+    metricas.filter(m => a[m] > 0)
+      .map(m => ({m, r: 7 + 33*Math.sqrt(a[m]/mx[m])}))
+      .sort((x, y) => y.r - x.r)
+      .forEach(({m, r}) => {
+        const cor = MAPCOR[m];
+        const mk = L.circleMarker([a.loc.lat, a.loc.lon], {
+          radius: r,
+          color: isSel ? cor.sel : cor.stroke, weight: isSel ? 3 : 1.5, opacity: has && !isSel ? .45 : .9,
+          fillColor: cor.fill, fillOpacity: isSel ? .65 : (has ? .12 : (todos ? .3 : .4))
+        }).addTo(LAYER);
+        mk.bindTooltip(tip, {sticky:true});
+        mk.on('click', ev => { if(ev.originalEvent) ev.originalEvent.stopPropagation(); toggle('local', a.key); });
+      });
   });
 }
 
@@ -436,9 +494,11 @@ function renderNeg(){
 function renderFilterbar(){
   const ks = Object.keys(F), fb = document.getElementById('filterbar');
   fb.innerHTML = ks.length
-    ? ks.map(d => `<span class="chip">${LABEL[d]}: ${esc(F[d])}<button data-clear="${d}" title="Remover filtro">✕</button></span>`).join('') + `<button class="btn-clear" data-clear="*">Limpar filtros</button>`
+    ? ks.map(d => `<span class="chip">${LABEL[d]}: ${esc(VAL_NOME[d] ? VAL_NOME[d](F[d]) : F[d])}<button data-clear="${d}" title="Remover filtro">✕</button></span>`).join('') + `<button class="btn-clear" data-clear="*">Limpar filtros</button>`
     : `<span class="hint">💡 Clique em uma barra, bolha, linha ou fatia para filtrar todo o painel. Clique novamente para remover o filtro.</span>`;
   document.getElementById('selAno').value = F.ano === undefined ? 'TODOS' : F.ano;
+  document.getElementById('selMes').value = F.mes === undefined ? 'TODOS' : F.mes;
+  document.getElementById('btnLimpar').disabled = ks.length === 0;
 }
 function toggle(dim, val){ val = String(val); if(F[dim] === val) delete F[dim]; else F[dim] = val; render(); }
 
@@ -465,6 +525,10 @@ document.addEventListener('click', e => {
 const selAno = document.getElementById('selAno');
 selAno.innerHTML = '<option value="TODOS">📅 Todos os anos</option>' + ANOS.slice().reverse().map(a => `<option value="${a}">📅 Ano ${a}</option>`).join('');
 selAno.addEventListener('change', () => { if(selAno.value === 'TODOS') delete F.ano; else F.ano = selAno.value; render(); });
+
+const selMes = document.getElementById('selMes');
+selMes.innerHTML = '<option value="TODOS">🗓️ Todos os meses</option>' + MESES.map((n, i) => `<option value="${String(i+1).padStart(2,'0')}">🗓️ ${n}</option>`).join('');
+selMes.addEventListener('change', () => { if(selMes.value === 'TODOS') delete F.mes; else F.mes = selMes.value; render(); });
 
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 120); });
 const _view = loadState(); initMap(_view); render();

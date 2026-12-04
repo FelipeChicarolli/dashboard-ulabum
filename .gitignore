@@ -1,0 +1,7 @@
+# credenciais locais do Streamlit
+.streamlit/secrets.toml
+
+# ambiente Python
+.venv/
+__pycache__/
+*.pyc
