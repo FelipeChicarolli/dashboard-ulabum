@@ -107,6 +107,11 @@ svg text{font-family:'Inter',sans-serif}
 .seg{display:inline-flex;background:#F3F4F6;border-radius:999px;padding:3px;margin-bottom:12px;align-self:flex-start}
 .seg button{border:none;background:transparent;padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;font-family:inherit}
 .seg button.on{background:#fff;color:var(--g900);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.seg button[data-metric]::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--mc);opacity:.55}
+.seg button[data-metric].on::before{opacity:1}
+.seg button[data-metric=receita]{--mc:#F26B1D}.seg button[data-metric=receita].on{color:#C2410C}
+.seg button[data-metric=leads]{--mc:#abb86f}.seg button[data-metric=leads].on{color:#6f7c34}
+.seg button[data-metric=fechados]{--mc:#545e26}.seg button[data-metric=fechados].on{color:#545e26}
 #map{flex:1;min-height:560px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#f0f2e6}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 #tip{position:fixed;display:none;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px;
@@ -306,6 +311,12 @@ function initMap(view){
   MAP.on('click', () => MAP.scrollWheelZoom.enable());
   box.addEventListener('mouseleave', () => MAP.scrollWheelZoom.disable());
 }
+// cor de cada métrica do mapa, alinhada ao gráfico de Evolução (receita laranja, leads verde claro, fechados verde escuro)
+const MAPCOR = {
+  receita:  {fill:C.orange, stroke:'#C2410C', sel:'#9A3412'},
+  leads:    {fill:C.mid,    stroke:C.dark,    sel:C.g900},
+  fechados: {fill:C.dark,   stroke:C.g900,    sel:'#3a4119'}
+};
 function renderMap(){
   const NOMES = {receita:'receita fechada', leads:'leads', fechados:'eventos fechados'};
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.metric === mapMetric));
@@ -320,12 +331,13 @@ function renderMap(){
   const items = agg.filter(a => a[mapMetric] > 0).sort((a,b2) => b2[mapMetric]-a[mapMetric]);   // maiores primeiro => menores por cima
   LAYER.clearLayers();
   const mx = Math.max(1, ...items.map(a => a[mapMetric])), has = F.local !== undefined;
+  const cor = MAPCOR[mapMetric] || MAPCOR.receita;
   items.forEach(a => {
     const isSel = has && F.local === a.key;
     const mk = L.circleMarker([a.loc.lat, a.loc.lon], {
       radius: 7 + 33*Math.sqrt(a[mapMetric]/mx),
-      color: isSel ? C.g900 : C.dark, weight: isSel ? 3 : 1.5, opacity: has && !isSel ? .45 : .9,
-      fillColor: C.mid, fillOpacity: isSel ? .6 : (has ? .12 : .35)
+      color: isSel ? cor.sel : cor.stroke, weight: isSel ? 3 : 1.5, opacity: has && !isSel ? .45 : .9,
+      fillColor: cor.fill, fillOpacity: isSel ? .65 : (has ? .12 : .4)
     }).addTo(LAYER);
     mk.bindTooltip(`<b>${esc(a.loc.bairro)}, ${esc(a.loc.cidade)}</b><br>Região: ${esc(a.loc.regiao)}<br>Leads: ${fmtInt(a.leads)}<br>Eventos fechados: ${fmtInt(a.fechados)}<br>Receita: ${fmtMoeda(a.receita)}`, {sticky:true});
     mk.on('click', ev => { if(ev.originalEvent) ev.originalEvent.stopPropagation(); toggle('local', a.key); });
