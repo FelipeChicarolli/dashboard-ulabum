@@ -29,6 +29,9 @@ body{font-family:'Inter',sans-serif;color:var(--text);-webkit-font-smoothing:ant
 .upd{font-size:12px;color:rgba(255,255,255,.9);font-weight:500}
 .hctl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .pill{background:rgba(255,255,255,.95);color:var(--g900);padding:9px 18px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap}
+.btn-hclear{background:rgba(255,255,255,.95);border:1px solid var(--border);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--g900);cursor:pointer;font-family:inherit;white-space:nowrap}
+.btn-hclear:hover:not(:disabled){background:#fff;border-color:var(--mid)}
+.btn-hclear:disabled{opacity:.5;cursor:default}
 select{background:#fff;border:1px solid var(--border);padding:9px 16px;border-radius:999px;font-size:13px;font-weight:600;color:var(--text);cursor:pointer;font-family:inherit}
 
 /* ---------- barra de filtros ---------- */
@@ -128,7 +131,7 @@ svg text{font-family:'Inter',sans-serif}
   <div class="header">
     <div class="brand"><div class="brand-icon">🎉</div>
       <div><div class="brand-sub">Casa de Festas Ulabum</div><div class="brand-title">Painel Comercial do Buffet</div></div></div>
-    <div class="hctl"><span class="upd" id="upd"></span><span class="pill" id="pill"></span><select id="selMes" aria-label="Mês"></select><select id="selAno" aria-label="Período"></select></div>
+    <div class="hctl"><span class="upd" id="upd"></span><span class="pill" id="pill"></span><select id="selMes" aria-label="Mês"></select><select id="selAno" aria-label="Período"></select><button class="btn-hclear" id="btnLimpar" data-clear="*" title="Remover todos os filtros">✕ Limpar filtros</button></div>
   </div>
   <div class="filterbar" id="filterbar"></div>
 
@@ -495,6 +498,7 @@ function renderFilterbar(){
     : `<span class="hint">💡 Clique em uma barra, bolha, linha ou fatia para filtrar todo o painel. Clique novamente para remover o filtro.</span>`;
   document.getElementById('selAno').value = F.ano === undefined ? 'TODOS' : F.ano;
   document.getElementById('selMes').value = F.mes === undefined ? 'TODOS' : F.mes;
+  document.getElementById('btnLimpar').disabled = ks.length === 0;
 }
 function toggle(dim, val){ val = String(val); if(F[dim] === val) delete F[dim]; else F[dim] = val; render(); }
 
