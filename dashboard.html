@@ -99,7 +99,10 @@ tr.total td{border-top:2px solid var(--border);border-bottom:none;font-weight:70
 tr[data-dim]:hover td{background:#f4f5ed}
 tr.sel td{background:var(--g50)}
 tr.dim td{opacity:.5}
-.hit{fill:transparent}.hit:hover{fill:rgba(198,207,159,.30)}
+.hit{fill:transparent}.hit:hover{fill:rgba(17,24,39,.04)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.sw.ln{height:3px;width:16px;border-radius:2px;vertical-align:3px}
+.ax-t{font-size:11px;font-weight:600;fill:#6B7280}
 .slice{transition:opacity .12s}
 svg text{font-family:'Inter',sans-serif}
 .ax{font-size:11px;fill:#6B7280}
@@ -229,6 +232,7 @@ function renderKpis(){
 }
 
 /* ================= Evolução (SVG) ================= */
+const EV = {leads:'#3B82F6', cli:C.mid, rec:'#8B5E3C'};
 function smooth(p){
   if(p.length < 2) return '';
   let d = `M${p[0][0]},${p[0][1]}`;
@@ -255,7 +259,7 @@ function renderEvol(){
   document.getElementById('evolSub').textContent = mensal
     ? `Mês a mês de ${F.ano} · clique em um mês para filtrar`
     : 'Por ano do evento · clique em um ano para filtrar';
-  const W = Math.max(320, el.clientWidth || 700), H = 330, m = {l:46, r:80, t:12, b:30}, pw = W-m.l-m.r, ph = H-m.t-m.b;
+  const W = Math.max(320, el.clientWidth || 700), H = 344, m = {l:46, r:80, t:26, b:30}, pw = W-m.l-m.r, ph = H-m.t-m.b;
   const band = pw/Math.max(1,data.length);
   const mxL = 4*niceStep(Math.max(1, ...data.map(d=>d.leads))/4), mxR = 4*niceStep(Math.max(1, ...data.map(d=>d.rec))/4);
   const yL = v => m.t+ph-(v/mxL)*ph, yR = v => m.t+ph-(v/mxR)*ph;
@@ -266,23 +270,28 @@ function renderEvol(){
       <text class="ax" x="${m.l-8}" y="${gy+4}" text-anchor="end">${fmtInt(i*mxL/4)}</text>
       <text class="ax" x="${W-m.r+8}" y="${gy+4}">${fmtK(i*mxR/4)}</text>`;
   }
+  s += `<text class="ax-t" x="${m.l-8}" y="12" text-anchor="end">Qtd.</text>
+    <text class="ax-t" x="${W-m.r+8}" y="12">Receita</text>`;
   const bw = Math.min(26, band*.3), pts = [];
   data.forEach((d,i) => {
     const cx = m.l+band*(i+.5), op = F[dim] !== undefined && String(d.key) !== F[dim] ? .3 : 1;
-    s += `<path d="${rrTop(cx-bw-1, yL(d.leads), bw, m.t+ph-yL(d.leads), 4)}" fill="${C.green}" opacity="${op}"/>`;
-    s += `<path d="${rrTop(cx+1, yL(d.cli), bw, m.t+ph-yL(d.cli), 4)}" fill="${C.dark}" opacity="${op}"/>`;
+    s += `<path d="${rrTop(cx-bw-1, yL(d.leads), bw, m.t+ph-yL(d.leads), 4)}" fill="${EV.leads}" opacity="${op}"/>`;
+    s += `<path d="${rrTop(cx+1, yL(d.cli), bw, m.t+ph-yL(d.cli), 4)}" fill="${EV.cli}" opacity="${op}"/>`;
     pts.push([cx, yR(d.rec), op]);
     s += `<text class="ax" x="${cx}" y="${H-8}" text-anchor="middle" style="font-weight:${op===1&&F[dim]!==undefined?700:500}">${d.rot}</text>`;
   });
-  s += `<path d="${smooth(pts)}" fill="none" stroke="${C.orange}" stroke-width="2.5"/>`;
-  pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${C.orange}" stroke="#fff" stroke-width="1.5" opacity="${p[2]}"/>`);
+  s += `<path d="${smooth(pts)}" fill="none" stroke="${EV.rec}" stroke-width="2.5"/>`;
+  pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${EV.rec}" stroke="#fff" stroke-width="1.5" opacity="${p[2]}"/>`);
   data.forEach((d,i) => {
-    const tip = `<b>${d.nome}</b><br>Leads: ${fmtInt(d.leads)}<br>Clientes: ${fmtInt(d.cli)}<br>Receita: ${fmtMoeda(d.rec)}`;
+    const tip = `<b>${d.nome}</b>`
+      + `<br><i class="sw" style="background:${EV.leads}"></i>Leads: <b>${fmtInt(d.leads)}</b>`
+      + `<br><i class="sw" style="background:${EV.cli}"></i>Clientes: <b>${fmtInt(d.cli)}</b> (${fmtPct(d.leads ? d.cli/d.leads*100 : 0)})`
+      + `<br><i class="sw ln" style="background:${EV.rec}"></i>Receita: <b>${fmtMoeda(d.rec)}</b>`;
     s += `<rect class="hit" ${dv(dim, d.key)} ${tipAttr(tip)} x="${m.l+band*i}" y="${m.t}" width="${band}" height="${ph+m.b}"/>`;
   });
   s += '</svg>';
-  el.innerHTML = s + `<div class="legend"><span><i class="dot" style="background:${C.green}"></i>Leads</span>
-    <span><i class="dot" style="background:${C.dark}"></i>Clientes</span><span><i class="dot" style="background:${C.orange}"></i>Receita (R$)</span></div>`;
+  el.innerHTML = s + `<div class="legend"><span><i class="sw" style="background:${EV.leads}"></i>Leads (barra, eixo esquerdo)</span>
+    <span><i class="sw" style="background:${EV.cli}"></i>Clientes (barra, eixo esquerdo)</span><span><i class="sw ln" style="background:${EV.rec}"></i>Receita (linha, eixo direito)</span></div>`;
 }
 
 /* ================= Status de leads ================= */
