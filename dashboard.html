@@ -184,10 +184,6 @@ svg text{font-family:'Inter',sans-serif}
   </div>
 
   <div class="row r-1">
-    <section class="card"><h3>Vendedores em Condições Iguais</h3><div class="sub">Esperado = média da empresa para o mesmo canal e tipo de evento, aplicada aos leads de cada vendedor</div><div id="vendJusto" class="grow"></div></section>
-  </div>
-
-  <div class="row r-1">
     <section class="card"><h3>Perfil das Desistências</h3><div class="sub">Taxa de desistência = desistências / (clientes + desistências) · ignora o filtro de status · clique para filtrar</div><div id="desist"></div></section>
   </div>
 </div>
@@ -580,29 +576,6 @@ function renderCanalRec(){
     : '<div class="empty">Sem dados para este filtro.</div>';
 }
 
-/* ================= Vendedores em condições iguais ================= */
-function renderVendJusto(){
-  const b = sel('vend'), seg = r => r.m + '|' + r.t, base = new Map();
-  b.forEach(r => { const k = seg(r), o = base.get(k) || base.set(k, {n:0, cli:0, rec:0}).get(k); o.n++; if(isCli(r)){ o.cli++; o.rec += +r.v || 0; } });
-  const out = [];
-  by(b, 'vd').forEach((rs, k) => {
-    const cl = rs.filter(isCli), esp = sum(rs, r => { const o = base.get(seg(r)); return o.n ? o.cli/o.n : 0; });
-    const tkEsp = cl.length ? sum(cl, r => { const o = base.get(seg(r)); return o.cli ? o.rec/o.cli : 0; })/cl.length : 0;
-    const rec = sum(cl, r => r.v);
-    out.push({k, n:rs.length, cli:cl.length, conv:rs.length ? cl.length/rs.length*100 : 0, convEsp:rs.length ? esp/rs.length*100 : 0,
-              dif:rs.length ? (cl.length - esp)/rs.length*100 : 0, tk:cl.length ? rec/cl.length : 0, tkEsp});
-  });
-  out.sort((a, b2) => b2.dif - a.dif);
-  const sinal = (v, txt) => `<span class="${v > .05 ? 'up' : v < -.05 ? 'down' : 'muted'}">${v > 0 ? '+' : ''}${txt}</span>`;
-  document.getElementById('vendJusto').innerHTML = out.length ? `<table><thead><tr><th>Vendedor</th><th class="num">Leads</th><th class="num">Conversão</th><th class="num">Esperada</th><th class="num">Diferença</th><th class="num">Ticket vs esperado</th></tr></thead><tbody>` +
-    out.map(o => { const dTk = o.tkEsp ? (o.tk/o.tkEsp - 1)*100 : 0;
-      return `<tr class="${(st('vend', o.k) + (o.n < 10 ? ' poucos' : '')).trim()}" ${dv('vend', o.k)} ${tipAttr(`<b>${esc(o.k)}</b><br>${fmtInt(o.cli)} de ${fmtInt(o.n)} leads fechados<br>Ticket real: ${fmtMoeda(o.tk)}<br>Ticket esperado: ${fmtMoeda(o.tkEsp)}${o.n < 10 ? '<br><i>Poucos leads: leitura instável</i>' : ''}`)}>
-      <td class="bold">${esc(o.k)}</td><td class="num">${fmtInt(o.n)}</td><td class="num bold">${fmtPct(o.conv)}</td><td class="num muted">${fmtPct(o.convEsp)}</td>
-      <td class="num">${sinal(o.dif, fmtPct(o.dif).replace('%', ' p.p.'))}</td><td class="num">${o.cli ? sinal(dTk, fmtPct(dTk)) : '<span class="muted">–</span>'}</td></tr>`; }).join('') +
-    `</tbody></table><div class="note">Diferença positiva = converte mais do que a empresa converteria com os mesmos leads. Linhas apagadas têm menos de 10 leads.</div>`
-    : '<div class="empty">Sem dados para este filtro.</div>';
-}
-
 /* ================= Perfil das desistências ================= */
 function faixasValor(rows){
   const vs = rows.map(r => r.v).filter(v => v != null).sort((a, b) => a - b);
@@ -656,7 +629,7 @@ function fit(){ try{ const fe = window.frameElement; if(fe) fe.style.height = (d
 function render(){
   renderFilterbar(); renderKpis(); renderEvol(); renderStatus(); renderMap(); renderRegiao(); renderPagto();
   renderTemas(); renderTipo(); renderCardapio(); renderVend(); renderMkt(); renderNeg();
-  renderMargem('card', 'margCard'); renderCanalRec(); renderVendJusto(); renderDesist();
+  renderMargem('card', 'margCard'); renderCanalRec(); renderDesist();
   if(MAP) MAP.invalidateSize(); fit(); saveState();
 }
 
