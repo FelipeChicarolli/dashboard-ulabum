@@ -109,9 +109,9 @@ svg text{font-family:'Inter',sans-serif}
 .seg button.on{background:#fff;color:var(--g900);box-shadow:0 1px 2px rgba(0,0,0,.1)}
 .seg button[data-metric]::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--mc);opacity:.55}
 .seg button[data-metric].on::before{opacity:1}
-.seg button[data-metric=receita]{--mc:#545e26}.seg button[data-metric=receita].on{color:#545e26}
+.seg button[data-metric=receita]{--mc:#8B5E3C}.seg button[data-metric=receita].on{color:#5C3A21}
 .seg button[data-metric=leads]{--mc:#3B82F6}.seg button[data-metric=leads].on{color:#1D4ED8}
-.seg button[data-metric=fechados]{--mc:#22C55E}.seg button[data-metric=fechados].on{color:#15803D}
+.seg button[data-metric=fechados]{--mc:#abb86f}.seg button[data-metric=fechados].on{color:#6f7c34}
 #map{flex:1;min-height:560px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#f0f2e6}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 #tip{position:fixed;display:none;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px;
@@ -311,12 +311,12 @@ function initMap(view){
   MAP.on('click', () => MAP.scrollWheelZoom.enable());
   box.addEventListener('mouseleave', () => MAP.scrollWheelZoom.disable());
 }
-// cor de cada métrica do mapa: verde para valores fechados, azul para leads.
+// cor de cada métrica do mapa: marrom para receita, verde para eventos fechados, azul para leads.
 // Laranja e vermelho ficam reservados para alertas e erros.
 const MAPCOR = {
-  receita:  {fill:C.dark,    stroke:C.g900,    sel:'#3a4119'},
+  receita:  {fill:'#8B5E3C', stroke:'#5C3A21', sel:'#3B2414'},
   leads:    {fill:'#3B82F6', stroke:'#1D4ED8', sel:'#1E3A8A'},
-  fechados: {fill:'#22C55E', stroke:'#15803D', sel:'#14532D'}
+  fechados: {fill:C.mid,     stroke:C.dark,    sel:C.g900}
 };
 function renderMap(){
   const NOMES = {receita:'receita fechada', leads:'leads', fechados:'eventos fechados'};
