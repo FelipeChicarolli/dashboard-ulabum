@@ -235,7 +235,7 @@ function renderKpis(){
 }
 
 /* ================= Evolução (SVG) ================= */
-const EV = {leads:'#3B82F6', cli:C.mid, rec:'#8B5E3C'};
+const EV = {leads:C.green, cli:C.dark, rec:'#8B5E3C'};   // azul fica só no mapa
 function smooth(p){
   if(p.length < 2) return '';
   let d = `M${p[0][0]},${p[0][1]}`;
