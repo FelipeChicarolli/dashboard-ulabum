@@ -111,7 +111,7 @@ svg text{font-family:'Inter',sans-serif}
 .seg button[data-metric].on::before{opacity:1}
 .seg button[data-metric=receita]{--mc:#545e26}.seg button[data-metric=receita].on{color:#545e26}
 .seg button[data-metric=leads]{--mc:#3B82F6}.seg button[data-metric=leads].on{color:#1D4ED8}
-.seg button[data-metric=fechados]{--mc:#abb86f}.seg button[data-metric=fechados].on{color:#6f7c34}
+.seg button[data-metric=fechados]{--mc:#22C55E}.seg button[data-metric=fechados].on{color:#15803D}
 #map{flex:1;min-height:560px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#f0f2e6}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 #tip{position:fixed;display:none;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px;
@@ -316,7 +316,7 @@ function initMap(view){
 const MAPCOR = {
   receita:  {fill:C.dark,    stroke:C.g900,    sel:'#3a4119'},
   leads:    {fill:'#3B82F6', stroke:'#1D4ED8', sel:'#1E3A8A'},
-  fechados: {fill:C.mid,     stroke:C.dark,    sel:C.g900}
+  fechados: {fill:'#22C55E', stroke:'#15803D', sel:'#14532D'}
 };
 function renderMap(){
   const NOMES = {receita:'receita fechada', leads:'leads', fechados:'eventos fechados'};
