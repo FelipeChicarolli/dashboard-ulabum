@@ -167,7 +167,7 @@ svg text{font-family:'Inter',sans-serif}
 <script>
 const D = __DADOS_JSON__;
 const ROWS = D.rows, LOCS = D.locs;
-ROWS.forEach(r => { r.mo = r.d ? r.d.slice(5, 7) : null; });   // mês ('01'..'12') da data de interesse
+ROWS.forEach(r => { r.mo = r.d ? r.d.slice(5, 7) : null; r.dd = r.d ? r.d.slice(8, 10) : null; });   // mês e dia da data de interesse
 
 /* ================= constantes ================= */
 const C = {green:'#c6cf9f', olive:'#e4e8d1', mid:'#abb86f', orange:'#F26B1D', yellow:'#F4C430', dark:'#859442', g900:'#545e26', g50:'#eaedd8', muted:'#6B7280'};
@@ -250,17 +250,27 @@ function smooth(p){
 const rrTop = (x,y,w,h,r) => { r=Math.min(r,w/2,h); return h<=0 ? '' : `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`; };
 
 function renderEvol(){
-  // com um ano escolhido, o gráfico mostra os 12 meses desse ano; sem ano, mostra a série anual
-  const mensal = F.ano !== undefined;
-  const dim = mensal ? 'mes' : 'ano', campo = DIMS[dim];
+  // granularidade: ano + mês => dias do mês; só ano => 12 meses do ano; sem ano => série anual
+  const nivel = F.ano !== undefined ? (F.mes !== undefined ? 'dia' : 'mes') : 'ano';
+  const dim = nivel === 'dia' ? null : nivel;   // dias não viram filtro, só mostram o detalhe
   const el = document.getElementById('evol'), b = sel(dim);
+  let chaves, rotulo, nomeDe, campo;
+  if(nivel === 'dia'){
+    const nDias = new Date(+F.ano, +F.mes, 0).getDate(), mesNome = MESES[+F.mes - 1];
+    chaves = Array.from({length:nDias}, (_, i) => String(i+1).padStart(2, '0'));
+    campo = 'dd'; rotulo = k => String(+k); nomeDe = k => `${+k} de ${mesNome} de ${F.ano}`;
+  } else if(nivel === 'mes'){
+    chaves = MESES.map((_, i) => String(i+1).padStart(2, '0'));
+    campo = DIMS.mes; rotulo = k => MESES[+k - 1].slice(0,3); nomeDe = k => `${MESES[+k - 1]} de ${F.ano}`;
+  } else {
+    chaves = ANOS; campo = DIMS.ano; rotulo = k => String(k); nomeDe = k => String(k);
+  }
   const g = by(b, campo);
-  const chaves = mensal ? MESES.map((_, i) => String(i+1).padStart(2, '0')) : ANOS;
-  const data = chaves.map((k, i) => { const rs = g.get(k)||[], cl = rs.filter(isCli);
-    return {key:k, rot: mensal ? MESES[i].slice(0,3) : String(k), nome: mensal ? `${MESES[i]} de ${F.ano}` : String(k),
-            leads:rs.length, cli:cl.length, rec:sum(cl, r=>r.v)}; });
-  document.getElementById('evolSub').textContent = mensal
-    ? `Mês a mês de ${F.ano} · clique em um mês para filtrar`
+  const data = chaves.map(k => { const rs = g.get(k)||[], cl = rs.filter(isCli);
+    return {key:k, rot:rotulo(k), nome:nomeDe(k), leads:rs.length, cli:cl.length, rec:sum(cl, r=>r.v)}; });
+  document.getElementById('evolSub').textContent =
+      nivel === 'dia' ? `Dia a dia de ${MESES[+F.mes - 1]} de ${F.ano} · passe o mouse para ver os detalhes`
+    : nivel === 'mes' ? `Mês a mês de ${F.ano} · clique em um mês para filtrar`
     : 'Por ano do evento · clique em um ano para filtrar';
   const W = Math.max(320, el.clientWidth || 700), H = 344, m = {l:46, r:80, t:26, b:30}, pw = W-m.l-m.r, ph = H-m.t-m.b;
   const band = pw/Math.max(1,data.length);
@@ -275,13 +285,13 @@ function renderEvol(){
   }
   s += `<text class="ax-t" x="${m.l-8}" y="12" text-anchor="end">Qtd.</text>
     <text class="ax-t" x="${W-m.r+8}" y="12">Receita</text>`;
-  const bw = Math.min(26, band*.3), pts = [];
+  const bw = Math.min(26, band*.3), pts = [], passo = Math.max(1, Math.ceil(24/band));   // com muitos dias, mostra 1 rótulo a cada "passo"
   data.forEach((d,i) => {
-    const cx = m.l+band*(i+.5), op = F[dim] !== undefined && String(d.key) !== F[dim] ? .3 : 1;
+    const cx = m.l+band*(i+.5), op = dim && F[dim] !== undefined && String(d.key) !== F[dim] ? .3 : 1;
     s += `<path d="${rrTop(cx-bw-1, yL(d.leads), bw, m.t+ph-yL(d.leads), 4)}" fill="${EV.leads}" opacity="${op}"/>`;
     s += `<path d="${rrTop(cx+1, yL(d.cli), bw, m.t+ph-yL(d.cli), 4)}" fill="${EV.cli}" opacity="${op}"/>`;
     pts.push([cx, yR(d.rec), op]);
-    s += `<text class="ax" x="${cx}" y="${H-8}" text-anchor="middle" style="font-weight:${op===1&&F[dim]!==undefined?700:500}">${d.rot}</text>`;
+    if(i % passo === 0) s += `<text class="ax" x="${cx}" y="${H-8}" text-anchor="middle" style="font-weight:${op===1&&dim&&F[dim]!==undefined?700:500}">${d.rot}</text>`;
   });
   s += `<path d="${smooth(pts)}" fill="none" stroke="${EV.rec}" stroke-width="2.5"/>`;
   pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${EV.rec}" stroke="#fff" stroke-width="1.5" opacity="${p[2]}"/>`);
@@ -290,7 +300,7 @@ function renderEvol(){
       + `<br><i class="sw" style="background:${EV.leads}"></i>Leads: <b>${fmtInt(d.leads)}</b>`
       + `<br><i class="sw" style="background:${EV.cli}"></i>Clientes: <b>${fmtInt(d.cli)}</b> (${fmtPct(d.leads ? d.cli/d.leads*100 : 0)})`
       + `<br><i class="sw ln" style="background:${EV.rec}"></i>Receita: <b>${fmtMoeda(d.rec)}</b>`;
-    s += `<rect class="hit" ${dv(dim, d.key)} ${tipAttr(tip)} x="${m.l+band*i}" y="${m.t}" width="${band}" height="${ph+m.b}"/>`;
+    s += `<rect class="hit" ${dim ? dv(dim, d.key) : ''} ${tipAttr(tip)} x="${m.l+band*i}" y="${m.t}" width="${band}" height="${ph+m.b}"/>`;
   });
   s += '</svg>';
   el.innerHTML = s + `<div class="legend"><span><i class="sw" style="background:${EV.leads}"></i>Leads (barra, eixo esquerdo)</span>
