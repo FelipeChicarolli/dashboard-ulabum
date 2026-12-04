@@ -132,7 +132,7 @@ svg text{font-family:'Inter',sans-serif}
   <div class="row r-kpi" id="kpis"></div>
 
   <div class="row r-2">
-    <section class="card"><h3>Evolução de Leads, Clientes e Receita</h3><div class="sub">Por ano do evento · clique em um ano para filtrar</div><div id="evol" class="grow"></div></section>
+    <section class="card"><h3>Evolução de Leads, Clientes e Receita</h3><div class="sub" id="evolSub">Por ano do evento · clique em um ano para filtrar</div><div id="evol" class="grow"></div></section>
     <section class="card"><h3>Status de Leads</h3><div class="sub">Situação atual de todos os leads do período</div><div id="status" class="grow"></div></section>
   </div>
 
@@ -234,16 +234,27 @@ function smooth(p){
   let d = `M${p[0][0]},${p[0][1]}`;
   for(let i=0;i<p.length-1;i++){
     const p0=p[i-1]||p[i], p1=p[i], p2=p[i+1], p3=p[i+2]||p2, t=.18;
-    d += `C${p1[0]+(p2[0]-p0[0])*t},${p1[1]+(p2[1]-p0[1])*t} ${p2[0]-(p3[0]-p1[0])*t},${p2[1]-(p3[1]-p1[1])*t} ${p2[0]},${p2[1]}`;
+    // prende os pontos de controle entre p1 e p2 para a curva não ultrapassar os valores reais (ex.: ficar abaixo de zero)
+    const lo = Math.min(p1[1], p2[1]), hi = Math.max(p1[1], p2[1]), cl = y => Math.min(hi, Math.max(lo, y));
+    d += `C${p1[0]+(p2[0]-p0[0])*t},${cl(p1[1]+(p2[1]-p0[1])*t)} ${p2[0]-(p3[0]-p1[0])*t},${cl(p2[1]-(p3[1]-p1[1])*t)} ${p2[0]},${p2[1]}`;
   }
   return d;
 }
 const rrTop = (x,y,w,h,r) => { r=Math.min(r,w/2,h); return h<=0 ? '' : `M${x},${y+h}V${y+r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y+r}V${y+h}Z`; };
 
 function renderEvol(){
-  const el = document.getElementById('evol'), b = sel('ano');
-  const g = by(b, 'a');
-  const data = ANOS.map(a => { const rs = g.get(a)||[], cl = rs.filter(isCli); return {ano:a, leads:rs.length, cli:cl.length, rec:sum(cl, r=>r.v)}; });
+  // com um ano escolhido, o gráfico mostra os 12 meses desse ano; sem ano, mostra a série anual
+  const mensal = F.ano !== undefined;
+  const dim = mensal ? 'mes' : 'ano', campo = DIMS[dim];
+  const el = document.getElementById('evol'), b = sel(dim);
+  const g = by(b, campo);
+  const chaves = mensal ? MESES.map((_, i) => String(i+1).padStart(2, '0')) : ANOS;
+  const data = chaves.map((k, i) => { const rs = g.get(k)||[], cl = rs.filter(isCli);
+    return {key:k, rot: mensal ? MESES[i].slice(0,3) : String(k), nome: mensal ? `${MESES[i]} de ${F.ano}` : String(k),
+            leads:rs.length, cli:cl.length, rec:sum(cl, r=>r.v)}; });
+  document.getElementById('evolSub').textContent = mensal
+    ? `Mês a mês de ${F.ano} · clique em um mês para filtrar`
+    : 'Por ano do evento · clique em um ano para filtrar';
   const W = Math.max(320, el.clientWidth || 700), H = 330, m = {l:46, r:80, t:12, b:30}, pw = W-m.l-m.r, ph = H-m.t-m.b;
   const band = pw/Math.max(1,data.length);
   const mxL = 4*niceStep(Math.max(1, ...data.map(d=>d.leads))/4), mxR = 4*niceStep(Math.max(1, ...data.map(d=>d.rec))/4);
@@ -257,17 +268,17 @@ function renderEvol(){
   }
   const bw = Math.min(26, band*.3), pts = [];
   data.forEach((d,i) => {
-    const cx = m.l+band*(i+.5), op = F.ano !== undefined && String(d.ano) !== F.ano ? .3 : 1;
+    const cx = m.l+band*(i+.5), op = F[dim] !== undefined && String(d.key) !== F[dim] ? .3 : 1;
     s += `<path d="${rrTop(cx-bw-1, yL(d.leads), bw, m.t+ph-yL(d.leads), 4)}" fill="${C.green}" opacity="${op}"/>`;
     s += `<path d="${rrTop(cx+1, yL(d.cli), bw, m.t+ph-yL(d.cli), 4)}" fill="${C.dark}" opacity="${op}"/>`;
     pts.push([cx, yR(d.rec), op]);
-    s += `<text class="ax" x="${cx}" y="${H-8}" text-anchor="middle" style="font-weight:${op===1&&F.ano!==undefined?700:500}">${d.ano}</text>`;
+    s += `<text class="ax" x="${cx}" y="${H-8}" text-anchor="middle" style="font-weight:${op===1&&F[dim]!==undefined?700:500}">${d.rot}</text>`;
   });
   s += `<path d="${smooth(pts)}" fill="none" stroke="${C.orange}" stroke-width="2.5"/>`;
   pts.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${C.orange}" stroke="#fff" stroke-width="1.5" opacity="${p[2]}"/>`);
   data.forEach((d,i) => {
-    const tip = `<b>${d.ano}</b><br>Leads: ${fmtInt(d.leads)}<br>Clientes: ${fmtInt(d.cli)}<br>Receita: ${fmtMoeda(d.rec)}`;
-    s += `<rect class="hit" ${dv('ano', d.ano)} ${tipAttr(tip)} x="${m.l+band*i}" y="${m.t}" width="${band}" height="${ph+m.b}"/>`;
+    const tip = `<b>${d.nome}</b><br>Leads: ${fmtInt(d.leads)}<br>Clientes: ${fmtInt(d.cli)}<br>Receita: ${fmtMoeda(d.rec)}`;
+    s += `<rect class="hit" ${dv(dim, d.key)} ${tipAttr(tip)} x="${m.l+band*i}" y="${m.t}" width="${band}" height="${ph+m.b}"/>`;
   });
   s += '</svg>';
   el.innerHTML = s + `<div class="legend"><span><i class="dot" style="background:${C.green}"></i>Leads</span>
