@@ -173,11 +173,10 @@ svg text{font-family:'Inter',sans-serif}
 
   <div class="row r-6">
     <section class="card"><h3>Margem por Cardápio</h3><div class="sub">Eventos fechados · margem = (valor − custo) / valor, só onde há custo registrado</div><div id="margCard" class="grow"></div></section>
-    <section class="card"><h3>Margem por Tema</h3><div class="sub">Eventos fechados · os 10 temas com mais lucro</div><div id="margTema" class="grow"></div></section>
+    <section class="card"><h3>Receita por Canal</h3><div class="sub">Fatia dos leads × fatia da receita · canal com muitos leads e pouca receita aparece em laranja</div><div id="canalRec" class="grow"></div></section>
   </div>
 
-  <div class="row r-6">
-    <section class="card"><h3>Receita por Canal</h3><div class="sub">Fatia dos leads × fatia da receita · canal com muitos leads e pouca receita aparece em laranja</div><div id="canalRec" class="grow"></div></section>
+  <div class="row r-1">
     <section class="card"><h3>Vendedores em Condições Iguais</h3><div class="sub">Esperado = média da empresa para o mesmo canal e tipo de evento, aplicada aos leads de cada vendedor</div><div id="vendJusto" class="grow"></div></section>
   </div>
 
@@ -524,25 +523,25 @@ function renderNeg(){
 }
 
 
-/* ================= Margem por cardápio / tema ================= */
+/* ================= Margem por cardápio ================= */
 const COR_REC = '#8B5E3C';   // receita em marrom, igual ao mapa e à Evolução
 function margemDe(rs){
   const comCusto = rs.filter(r => r.c != null && r.v != null);
   const rec = sum(rs, r => r.v), recC = sum(comCusto, r => r.v), lucro = sum(comCusto, r => r.v - r.c);
   return {n:rs.length, rec, lucro, marg: recC ? lucro/recC*100 : null, lucroEv: comCusto.length ? lucro/comCusto.length : null};
 }
-function renderMargem(dim, el, limite){
+function renderMargem(dim, el){
   const campo = DIMS[dim], rows = sel(dim).filter(isCli).filter(r => r[campo] != null), out = [];
   by(rows, campo).forEach((rs, k) => out.push({k, ...margemDe(rs)}));
   out.sort((a, b) => b.lucro - a.lucro);
-  const top = limite ? out.slice(0, limite) : out, resto = out.length - top.length, tot = margemDe(rows);
+  const top = out, tot = margemDe(rows);
   const mxM = Math.max(1, ...top.map(o => Math.abs(o.marg || 0)));
   const barra = m => m == null ? '<span class="muted">sem custo</span>'
     : `<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end"><div class="track" style="width:70px;height:7px;flex:none"><div class="fill" style="width:${Math.abs(m)/mxM*100}%;background:${m < 0 ? C.orange : C.dark}"></div></div><span class="bold" style="min-width:48px;text-align:right">${fmtPct(m)}</span></div>`;
   document.getElementById(el).innerHTML = top.length ? `<table><thead><tr><th>${LABEL[dim]}</th><th class="num">Eventos</th><th class="num">Receita</th><th class="num">Lucro</th><th class="num">Margem</th><th class="num">Lucro/evento</th></tr></thead><tbody>` +
     top.map(o => `<tr class="${st(dim, o.k).trim()}" ${dv(dim, o.k)}><td class="bold">${esc(o.k)}</td><td class="num">${fmtInt(o.n)}</td><td class="num">${fmtMoeda(o.rec)}</td>
       <td class="num bold${o.lucro < 0 ? ' down' : ''}">${fmtMoeda(o.lucro)}</td><td class="num">${barra(o.marg)}</td><td class="num">${o.lucroEv == null ? '–' : fmtMoeda(o.lucroEv)}</td></tr>`).join('') +
-    `<tr class="total"><td>Total${resto > 0 ? ` <span class="muted" style="font-weight:500;font-size:12px">(+${resto} fora da lista)</span>` : ''}</td><td class="num">${fmtInt(tot.n)}</td><td class="num">${fmtMoeda(tot.rec)}</td><td class="num">${fmtMoeda(tot.lucro)}</td><td class="num">${tot.marg == null ? '–' : fmtPct(tot.marg)}</td><td class="num">${tot.lucroEv == null ? '–' : fmtMoeda(tot.lucroEv)}</td></tr></tbody></table>`
+    `<tr class="total"><td>Total</td><td class="num">${fmtInt(tot.n)}</td><td class="num">${fmtMoeda(tot.rec)}</td><td class="num">${fmtMoeda(tot.lucro)}</td><td class="num">${tot.marg == null ? '–' : fmtPct(tot.marg)}</td><td class="num">${tot.lucroEv == null ? '–' : fmtMoeda(tot.lucroEv)}</td></tr></tbody></table>`
     : '<div class="empty">Sem eventos fechados para este filtro.</div>';
 }
 
@@ -643,7 +642,7 @@ function fit(){ try{ const fe = window.frameElement; if(fe) fe.style.height = (d
 function render(){
   renderFilterbar(); renderKpis(); renderEvol(); renderStatus(); renderMap(); renderRegiao(); renderPagto();
   renderTemas(); renderTipo(); renderCardapio(); renderVend(); renderMkt(); renderNeg();
-  renderMargem('card', 'margCard'); renderMargem('tema', 'margTema', 10); renderCanalRec(); renderVendJusto(); renderDesist();
+  renderMargem('card', 'margCard'); renderCanalRec(); renderVendJusto(); renderDesist();
   if(MAP) MAP.invalidateSize(); fit(); saveState();
 }
 
