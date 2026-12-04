@@ -130,6 +130,16 @@ svg text{font-family:'Inter',sans-serif}
 .seg button[data-metric=todos]{--mc:conic-gradient(#3B82F6 0 33.3%,#abb86f 0 66.6%,#8B5E3C 0)}
 #map{flex:1;min-height:560px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#f0f2e6}
 .note{font-size:12.5px;color:var(--muted);margin-top:10px}
+/* canais de marketing */
+.mkt-leg{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.mkt-row{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-bottom:6px}
+.mkt-nome{font-size:13.5px;font-weight:600}.mkt-meta{font-size:12px;color:var(--muted);margin-top:1px}
+.mkt-conv{text-align:right;white-space:nowrap}.mkt-conv strong{font-size:14.5px;color:var(--g900)}
+.delta{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:11.5px;font-weight:700}
+.delta.up{background:#ecfccb;color:#3f6212}.delta.down{background:#fff1e6;color:#C2410C}.delta.eq{background:#F3F4F6;color:var(--muted)}
+.mkt-bar{position:relative;height:12px;background:#F3F4F6;border-radius:999px;overflow:hidden}
+.mkt-bar .fill,.mkt-bar .over{position:absolute;top:0;left:0;height:100%;border-radius:999px}
+.mkt-bar .over{display:flex;align-items:center;justify-content:flex-end;padding-right:5px;color:#fff;font-size:10.5px;font-weight:700;box-sizing:border-box}
 #tip{position:fixed;display:none;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px;
   font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);pointer-events:none;max-width:260px;line-height:1.45}
 .leaflet-container{font-family:'Inter',sans-serif;font-size:12.5px}
@@ -167,7 +177,7 @@ svg text{font-family:'Inter',sans-serif}
 
   <div class="row r-5">
     <section class="card"><h3>Ranking de Vendedores</h3><div class="sub">Receita fechada, leads atendidos e conversão</div><div id="vend" class="grow"></div></section>
-    <section class="card"><h3>Canais de Marketing</h3><div class="sub">Leads por canal de origem e taxa de conversão</div><div id="mkt" class="grow"></div></section>
+    <section class="card"><h3>Canais de Marketing</h3><div class="sub">Leads e clientes por canal · conversão comparada à média · clique para filtrar</div><div id="mkt" class="grow"></div></section>
     <section class="card"><h3>Negociações em Aberto</h3><div class="sub">Leads mais recentes ainda em negociação, para follow-up</div><div id="neg" class="grow"></div></section>
   </div>
 
@@ -506,13 +516,22 @@ function renderVend(){
 }
 function renderMkt(){
   const b = sel('mkt'), out = [];
-  by(b, 'm').forEach((rs,k) => out.push({k, leads:rs.length, cli:rs.filter(isCli).length})); out.sort((a,b2) => b2.leads-a.leads);
-  const mx = out.length ? out[0].leads : 1;
+  by(b, 'm').forEach((rs,k) => { const cli = rs.filter(isCli).length; out.push({k, leads:rs.length, cli, conv: rs.length ? cli/rs.length*100 : 0}); });
+  out.sort((a,b2) => b2.leads-a.leads);
+  const mx = out.length ? out[0].leads : 1, tCli = sum(out, o => o.cli), tLeads = sum(out, o => o.leads);
+  const media = tLeads ? tCli/tLeads*100 : 0;
+  const delta = o => { const d = o.conv - media, txt = fmtPct(Math.abs(d)).replace('%', ' p.p.');
+    return Math.abs(d) < 1 ? `<span class="delta eq">= média</span>` : `<span class="delta ${d > 0 ? 'up' : 'down'}">${d > 0 ? '▲ +' : '▼ −'}${txt}</span>`; };
   compact('mkt', out.length, 8);
-  document.getElementById('mkt').innerHTML = out.length ? out.map(o =>
-    `<div class="clk${st('mkt',o.k)}" ${dv('mkt',o.k)}><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span style="font-weight:500">${esc(o.k)}</span>
-      <span>${o.leads} · <strong style="color:var(--g900)">${fmtPct(o.leads?o.cli/o.leads*100:0)}</strong></span></div>
-      <div class="track" style="height:8px"><div class="fill" style="width:${o.leads/mx*100}%;background:${C.green}"></div><div class="over" style="width:${o.cli/mx*100}%;background:${C.dark}"></div></div></div>`).join('')
+  document.getElementById('mkt').innerHTML = out.length ? `<div class="mkt-leg">
+      <span><i class="sw" style="background:${C.green}"></i>Leads</span><span><i class="sw" style="background:${C.dark}"></i>Clientes</span>
+      <span>Conversão média <strong style="color:var(--text)">${fmtPct(media)}</strong></span></div>` +
+    out.map(o => { const wL = o.leads/mx*100, wC = o.cli/mx*100;
+      return `<div class="clk${st('mkt',o.k)}${o.leads < 10 ? ' poucos' : ''}" ${dv('mkt',o.k)} ${tipAttr(`<b>${esc(o.k)}</b><br>${fmtInt(o.cli)} clientes de ${fmtInt(o.leads)} leads<br>Conversão: ${fmtPct(o.conv)} (média ${fmtPct(media)})${o.leads < 10 ? '<br><i>Poucos leads: leitura instável</i>' : ''}`)}>
+        <div class="mkt-row"><div><div class="mkt-nome">${esc(o.k)}</div><div class="mkt-meta">${fmtInt(o.leads)} leads · ${fmtInt(o.cli)} clientes</div></div>
+          <div class="mkt-conv"><strong>${fmtPct(o.conv)}</strong>${delta(o)}</div></div>
+        <div class="mkt-bar"><div class="fill" style="width:${wL}%;background:${C.green}"></div><div class="over" style="width:${wC}%;background:${C.dark}">${wC >= 10 ? fmtInt(o.cli) : ''}</div></div></div>`; }).join('') +
+    `<div class="note">Linhas apagadas têm menos de 10 leads.</div>`
     : '<div class="empty">Sem dados para este filtro.</div>';
 }
 function renderNeg(){
