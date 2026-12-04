@@ -112,6 +112,7 @@ svg text{font-family:'Inter',sans-serif}
 .seg button[data-metric=receita]{--mc:#8B5E3C}.seg button[data-metric=receita].on{color:#5C3A21}
 .seg button[data-metric=leads]{--mc:#3B82F6}.seg button[data-metric=leads].on{color:#1D4ED8}
 .seg button[data-metric=fechados]{--mc:#abb86f}.seg button[data-metric=fechados].on{color:#6f7c34}
+.seg button[data-metric=todos]{--mc:conic-gradient(#3B82F6 0 33.3%,#abb86f 0 66.6%,#8B5E3C 0)}
 #map{flex:1;min-height:560px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#f0f2e6}
 .note{font-size:12px;color:var(--muted);margin-top:10px}
 #tip{position:fixed;display:none;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px;
@@ -137,7 +138,7 @@ svg text{font-family:'Inter',sans-serif}
 
   <div class="row r-3">
     <section class="card c-map"><h3>Mapa de Vendas por Localidade</h3><div class="sub">Cada bolha é um bairro/cidade · clique em uma bolha para filtrar</div>
-      <div class="seg" id="seg"><button data-metric="receita" class="on">Receita fechada</button><button data-metric="leads">Leads</button><button data-metric="fechados">Eventos fechados</button></div>
+      <div class="seg" id="seg"><button data-metric="todos">Todos</button><button data-metric="receita" class="on">Receita fechada</button><button data-metric="leads">Leads</button><button data-metric="fechados">Eventos fechados</button></div>
       <div id="map"></div><div class="note" id="mapnote"></div></section>
     <section class="card"><h3>Receita por Região</h3><div class="sub">Eventos fechados, da maior para a menor receita</div><div id="regiao" class="grow"></div></section>
     <section class="card"><h3>Formas de Pagamento</h3><div class="sub">Eventos fechados por meio de pagamento</div><div id="pagto" class="grow"></div></section>
@@ -320,8 +321,13 @@ const MAPCOR = {
 };
 function renderMap(){
   const NOMES = {receita:'receita fechada', leads:'leads', fechados:'eventos fechados'};
+  const todos = mapMetric === 'todos';
+  const metricas = todos ? ['leads', 'fechados', 'receita'] : [MAPCOR[mapMetric] ? mapMetric : 'receita'];
   document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.metric === mapMetric));
-  document.getElementById('mapnote').textContent = `Tamanho da bolha = ${NOMES[mapMetric]}. Passe o mouse para ver os detalhes; use o scroll (após clicar no mapa) para dar zoom.`;
+  document.getElementById('mapnote').textContent = (todos
+      ? 'Bolhas sobrepostas: azul = leads, verde = eventos fechados, marrom = receita fechada (cada uma na sua escala).'
+      : `Tamanho da bolha = ${NOMES[metricas[0]]}.`)
+    + ' Passe o mouse para ver os detalhes; use o scroll (após clicar no mapa) para dar zoom.';
   if(!MAP) return;
   const b = sel('local'), agg = [];
   by(b, 'l').forEach((rs, key) => {
@@ -329,19 +335,32 @@ function renderMap(){
     const cl = rs.filter(isCli);
     agg.push({key, loc, leads:rs.length, fechados:cl.length, receita:sum(cl, r=>r.v)});
   });
-  const items = agg.filter(a => a[mapMetric] > 0).sort((a,b2) => b2[mapMetric]-a[mapMetric]);   // maiores primeiro => menores por cima
+  const m0 = metricas[0];
+  const items = agg.filter(a => metricas.some(m => a[m] > 0)).sort((a,b2) => b2[m0]-a[m0]);   // maiores primeiro => menores por cima
   LAYER.clearLayers();
-  const mx = Math.max(1, ...items.map(a => a[mapMetric])), has = F.local !== undefined;
-  const cor = MAPCOR[mapMetric] || MAPCOR.receita;
+  const mx = {}; metricas.forEach(m => mx[m] = Math.max(1, ...items.map(a => a[m])));
+  const has = F.local !== undefined;
+  const dot = c => `<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:5px"></i>`;
   items.forEach(a => {
     const isSel = has && F.local === a.key;
-    const mk = L.circleMarker([a.loc.lat, a.loc.lon], {
-      radius: 7 + 33*Math.sqrt(a[mapMetric]/mx),
-      color: isSel ? cor.sel : cor.stroke, weight: isSel ? 3 : 1.5, opacity: has && !isSel ? .45 : .9,
-      fillColor: cor.fill, fillOpacity: isSel ? .65 : (has ? .12 : .4)
-    }).addTo(LAYER);
-    mk.bindTooltip(`<b>${esc(a.loc.bairro)}, ${esc(a.loc.cidade)}</b><br>Região: ${esc(a.loc.regiao)}<br>Leads: ${fmtInt(a.leads)}<br>Eventos fechados: ${fmtInt(a.fechados)}<br>Receita: ${fmtMoeda(a.receita)}`, {sticky:true});
-    mk.on('click', ev => { if(ev.originalEvent) ev.originalEvent.stopPropagation(); toggle('local', a.key); });
+    const tip = `<b>${esc(a.loc.bairro)}, ${esc(a.loc.cidade)}</b><br>Região: ${esc(a.loc.regiao)}`
+      + `<br>${dot(MAPCOR.leads.fill)}Leads: ${fmtInt(a.leads)}`
+      + `<br>${dot(MAPCOR.fechados.fill)}Eventos fechados: ${fmtInt(a.fechados)}`
+      + `<br>${dot(MAPCOR.receita.fill)}Receita: ${fmtMoeda(a.receita)}`;
+    // em "Todos", desenha da maior para a menor bolha para que as três fiquem visíveis
+    metricas.filter(m => a[m] > 0)
+      .map(m => ({m, r: 7 + 33*Math.sqrt(a[m]/mx[m])}))
+      .sort((x, y) => y.r - x.r)
+      .forEach(({m, r}) => {
+        const cor = MAPCOR[m];
+        const mk = L.circleMarker([a.loc.lat, a.loc.lon], {
+          radius: r,
+          color: isSel ? cor.sel : cor.stroke, weight: isSel ? 3 : 1.5, opacity: has && !isSel ? .45 : .9,
+          fillColor: cor.fill, fillOpacity: isSel ? .65 : (has ? .12 : (todos ? .3 : .4))
+        }).addTo(LAYER);
+        mk.bindTooltip(tip, {sticky:true});
+        mk.on('click', ev => { if(ev.originalEvent) ev.originalEvent.stopPropagation(); toggle('local', a.key); });
+      });
   });
 }
 
