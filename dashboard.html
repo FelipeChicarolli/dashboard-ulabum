@@ -131,21 +131,12 @@ svg text{font-family:'Inter',sans-serif}
 #map{flex:1;min-height:560px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#f0f2e6}
 .note{font-size:12.5px;color:var(--muted);margin-top:10px}
 /* canais de marketing (ranking por conversão) */
-.mkt-leg{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--muted);margin-bottom:10px}
-.mkt-leg .media-ico{display:inline-block;width:2px;height:12px;background:var(--text);margin-right:6px;vertical-align:-2px;border-radius:1px}
-.mkt-item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center}
-.mkt-pos{width:26px;height:26px;border-radius:50%;background:var(--g50);color:var(--g900);font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
-.mkt-pos.top{background:var(--g900);color:#fff}
-.mkt-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:5px}
-.mkt-nome{font-size:13.5px;font-weight:600}.mkt-meta{font-size:12px;color:var(--muted);margin-top:1px}
-.mkt-conv{text-align:right;white-space:nowrap}.mkt-conv strong{font-size:14.5px;color:var(--text)}
-.tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
-.tag.up{background:#ecfccb;color:#3f6212}.tag.down{background:#fff1e6;color:#C2410C}.tag.eq{background:#F3F4F6;color:var(--muted)}
-.mkt-bar{position:relative;height:10px;background:#F3F4F6;border-radius:999px}
-.mkt-bar .fill{position:absolute;top:0;left:0;height:100%;border-radius:999px}
-.mkt-bar .media{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);border-radius:1px;opacity:.7}
+.mkt-media{font-size:13px;color:var(--muted);margin-bottom:10px}.mkt-media strong{color:var(--text)}
+.mkt-lin{display:grid;grid-template-columns:30px minmax(80px,110px) minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:13.5px}
+.mkt-pos{font-weight:800;color:var(--g900)}
+.mkt-nome{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mkt-pct{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 .mkt-sep{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin:10px 0 4px}
-.mkt-bar .over{display:flex;align-items:center;justify-content:flex-end;padding-right:5px;color:#fff;font-size:10.5px;font-weight:700;box-sizing:border-box}
 #tip{position:fixed;display:none;z-index:9999;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px;
   font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);pointer-events:none;max-width:260px;line-height:1.45}
 .leaflet-container{font-family:'Inter',sans-serif;font-size:12.5px}
@@ -183,7 +174,7 @@ svg text{font-family:'Inter',sans-serif}
 
   <div class="row r-5">
     <section class="card"><h3>Ranking de Vendedores</h3><div class="sub">Receita fechada, leads atendidos e conversão</div><div id="vend" class="grow"></div></section>
-    <section class="card"><h3>Canais de Marketing</h3><div class="sub">Ranking dos canais que mais transformam leads em clientes · clique para filtrar</div><div id="mkt" class="grow"></div></section>
+    <section class="card"><h3>Canais de Marketing</h3><div class="sub">Ranking por taxa de conversão (leads que viraram clientes) · clique para filtrar</div><div id="mkt" class="grow"></div></section>
     <section class="card"><h3>Negociações em Aberto</h3><div class="sub">Leads mais recentes ainda em negociação, para follow-up</div><div id="neg" class="grow"></div></section>
   </div>
 
@@ -527,21 +518,15 @@ function renderMkt(){
   const MIN = 10;   // abaixo disso a taxa oscila demais para entrar no ranking
   const rank = out.filter(o => o.leads >= MIN).sort((a, b2) => b2.conv - a.conv || b2.leads - a.leads);
   const poucos = out.filter(o => o.leads < MIN).sort((a, b2) => b2.leads - a.leads);
-  const deCada10 = c => { const n = Math.round(c/10); return n === 0 ? 'menos de 1 a cada 10 leads fecha' : `≈ ${n} a cada 10 leads ${n === 1 ? 'fecha' : 'fecham'}`; };
-  const tag = c => { const d = c - media;
-    return Math.abs(d) < 1 ? '<span class="tag eq">Na média</span>' : d > 0 ? '<span class="tag up">Acima da média</span>' : '<span class="tag down">Abaixo da média</span>'; };
-  const item = (o, pos) => `<div class="clk${st('mkt',o.k)}${pos ? '' : ' poucos'}" ${dv('mkt',o.k)} ${tipAttr(`<b>${esc(o.k)}</b><br>${fmtInt(o.cli)} clientes de ${fmtInt(o.leads)} leads<br>Conversão: ${fmtPct(o.conv)} (média ${fmtPct(media)})${pos ? '' : '<br><i>Poucos leads para entrar no ranking</i>'}`)}>
-      <div class="mkt-item"><div class="mkt-pos${pos === 1 ? ' top' : ''}">${pos ? pos + 'º' : '–'}</div><div>
-        <div class="mkt-row"><div><div class="mkt-nome">${esc(o.k)}</div><div class="mkt-meta">${deCada10(o.conv)} · ${fmtInt(o.cli)} de ${fmtInt(o.leads)}</div></div>
-          <div class="mkt-conv"><strong>${fmtPct(o.conv)}</strong>${pos ? tag(o.conv) : ''}</div></div>
-        <div class="mkt-bar"><div class="fill" style="width:${Math.min(100, o.conv)}%;background:${C.dark}"></div><div class="media" style="left:calc(${Math.min(100, media)}% - 1px)"></div></div>
-      </div></div></div>`;
+  const item = (o, pos) => `<div class="clk${st('mkt',o.k)}${pos ? '' : ' poucos'}" ${dv('mkt',o.k)} ${tipAttr(`<b>${esc(o.k)}</b><br>${fmtInt(o.cli)} clientes de ${fmtInt(o.leads)} leads<br>Conversão: ${fmtPct(o.conv)}${pos ? '' : '<br><i>Poucos leads para entrar no ranking</i>'}`)}>
+      <div class="mkt-lin"><span class="mkt-pos">${pos ? pos + 'º' : '–'}</span><span class="mkt-nome">${esc(o.k)}</span>
+        <div class="track" style="height:12px"><div class="fill" style="width:${Math.min(100, o.conv)}%;background:${C.dark}"></div></div>
+        <span class="mkt-pct">${fmtPct(o.conv).replace(/,\d%$/, '%')}</span></div></div>`;
   compact('mkt', out.length, 8);
-  document.getElementById('mkt').innerHTML = out.length ? `<div class="mkt-leg">
-      <span><i class="sw" style="background:${C.dark}"></i>Conversão do canal</span>
-      <span><i class="media-ico"></i>Média da empresa: <strong style="color:var(--text)">${fmtPct(media)}</strong></span></div>` +
-    rank.map((o, i) => item(o, i + 1)).join('') +
-    (poucos.length ? `<div class="mkt-sep">Poucos leads (menos de ${MIN})</div>` + poucos.map(o => item(o, 0)).join('') : '')
+  document.getElementById('mkt').innerHTML = out.length
+    ? `<div class="mkt-media">Média da empresa: <strong>${fmtPct(media).replace(/,\d%$/, '%')}</strong></div>` +
+      rank.map((o, i) => item(o, i + 1)).join('') +
+      (poucos.length ? `<div class="mkt-sep">Poucos leads (menos de ${MIN})</div>` + poucos.map(o => item(o, 0)).join('') : '')
     : '<div class="empty">Sem dados para este filtro.</div>';
 }
 function renderNeg(){
