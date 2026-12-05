@@ -593,22 +593,13 @@ function renderCanalRec(){
 }
 
 /* ================= Perfil das desistências ================= */
-function faixasValor(rows){
-  const vs = rows.map(r => r.v).filter(v => v != null).sort((a, b) => a - b);
-  if(vs.length < 8) return {faixa: v => v == null ? 'Sem valor' : 'Todos os valores', ordem: ['Todos os valores', 'Sem valor']};
-  const q = f => vs[Math.floor((vs.length - 1)*f)], cortes = [...new Set([q(.25), q(.5), q(.75)])];
-  const rot = i => i === 0 ? `Até ${fmtK(cortes[0])}` : i === cortes.length ? `Acima de ${fmtK(cortes[i-1])}` : `${fmtK(cortes[i-1])} a ${fmtK(cortes[i])}`;
-  const ordem = cortes.map((_, i) => rot(i)).concat(rot(cortes.length), 'Sem valor');
-  return {faixa: v => { if(v == null) return 'Sem valor'; let i = 0; while(i < cortes.length && v > cortes[i]) i++; return rot(i); }, ordem};
-}
 function renderDesist(){
   const dec = sel('status').filter(r => r.s === CLI || r.s === DES), des = dec.filter(r => r.s === DES);
-  const {faixa, ordem: ordemFaixa} = faixasValor(dec);
-  const painel = (titulo, chave, dim, ordemFixa) => {
+  const painel = (titulo, chave, dim) => {
     const g = new Map();
     dec.forEach(r => { const k = chave(r) ?? 'Não informado', o = g.get(k) || g.set(k, {n:0, d:0}).get(k); o.n++; if(r.s === DES) o.d++; });
     let it = [...g].map(([k, o]) => ({k, n:o.n, d:o.d, t:o.n ? o.d/o.n*100 : 0}));
-    if(ordemFixa) it.sort((a, b) => ordemFixa.indexOf(a.k) - ordemFixa.indexOf(b.k)); else it.sort((a, b) => b.t - a.t || b.n - a.n);
+    it.sort((a, b) => b.t - a.t || b.n - a.n);
     it = it.slice(0, 7);
     const corpo = it.length ? it.map(o => {
       const clicavel = dim && o.k !== 'Não informado';
@@ -624,8 +615,8 @@ function renderDesist(){
       <span>Desistências <strong>${fmtInt(des.length)}</strong></span>
       <span>Valor perdido <strong>${fmtMoeda(sum(des, r => r.v))}</strong></span>
       <span>Valor médio perdido <strong>${des.length ? fmtMoeda(sum(des, r => r.v)/des.length) : '–'}</strong></span></div>
-    <div class="quad">${painel('Canal', r => r.m, 'mkt')}${painel('Tipo de evento', r => r.t, 'tipo')}${painel('Forma de pagamento', r => r.p, 'pag')}${painel('Faixa de valor', r => faixa(r.v), null, ordemFaixa)}</div>
-    <div class="note">Passe o mouse para ver desistências / decididos. Itens apagados têm menos de 5 leads decididos. Faixas de valor = quartis dos valores do período.</div>`
+    <div class="quad">${painel('Canal', r => r.m, 'mkt')}${painel('Tipo de evento', r => r.t, 'tipo')}</div>
+    <div class="note">Passe o mouse para ver desistências / decididos. Itens apagados têm menos de 5 leads decididos.</div>`
     : '<div class="empty">Sem leads decididos para este filtro.</div>';
 }
 
