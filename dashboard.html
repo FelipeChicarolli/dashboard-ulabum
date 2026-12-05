@@ -138,11 +138,10 @@ svg text{font-family:'Inter',sans-serif}
 .mkt-pos{font-weight:800;color:var(--g900)}
 .mkt-nome{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mkt-pct{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-.cr-lin{display:grid;grid-template-columns:minmax(72px,104px) minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:13.5px}
+.cr-lin{display:grid;grid-template-columns:minmax(72px,104px) minmax(0,1fr);gap:10px;align-items:center;font-size:13.5px}
 .cr-sub{font-size:11.5px;color:var(--muted);font-weight:500;margin-top:1px}
 .cr-bar{display:flex;align-items:center;gap:6px}.cr-bar+.cr-bar{margin-top:4px}
 .cr-bar span{font-size:11.5px;color:var(--muted);min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
-.cr-idx{text-align:right;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}.cr-idx.bom{color:var(--g900);font-weight:800}
 .cr-leg{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:0 0 6px;border-bottom:1px solid var(--border);margin-bottom:2px}
 .ds-lin{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}
 .ds-lin>span:first-child{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -570,7 +569,7 @@ function renderCanalRec(){
   const b = sel('mkt'), out = [];
   by(b, 'm').forEach((rs, k) => { const cl = rs.filter(isCli); out.push({k, leads:rs.length, cli:cl.length, rec:sum(cl, r => r.v)}); });
   const tL = sum(out, o => o.leads), tR = sum(out, o => o.rec);
-  out.forEach(o => { o.pL = tL ? o.leads/tL*100 : 0; o.pR = tR ? o.rec/tR*100 : 0; o.idx = o.pL ? o.pR/o.pL : 0; });
+  out.forEach(o => { o.pL = tL ? o.leads/tL*100 : 0; o.pR = tR ? o.rec/tR*100 : 0; });
   out.sort((a, b2) => b2.rec - a.rec || b2.leads - a.leads);
   const mx = Math.max(1, ...out.map(o => Math.max(o.pL, o.pR)));
   const pct0 = v => fmtPct(v).replace(/,\d%$/, '%');
@@ -583,11 +582,10 @@ function renderCanalRec(){
     return `<div class="clk${st('mkt', o.k)}" ${dv('mkt', o.k)} ${tipAttr(tip)}><div class="cr-lin">
       <div style="min-width:0"><div class="mkt-nome">${esc(o.k)}</div><div class="cr-sub">${pct0(conv)} conv.</div></div>
       <div><div class="cr-bar"><div class="track" style="height:6px"><div class="fill" style="width:${o.pL/mx*100}%;background:${C.green}"></div></div><span>${fmtPct(o.pL)}</span></div>
-        <div class="cr-bar"><div class="track" style="height:6px"><div class="fill" style="width:${o.pR/mx*100}%;background:${C.g900}"></div></div><span>${fmtPct(o.pR)}</span></div></div>
-      <div class="cr-idx${o.idx >= 1 ? ' bom' : ''}">${o.idx.toFixed(2).replace('.', ',')}×</div></div></div>`;
+        <div class="cr-bar"><div class="track" style="height:6px"><div class="fill" style="width:${o.pR/mx*100}%;background:${C.g900}"></div></div><span>${fmtPct(o.pR)}</span></div></div></div></div>`;
   };
   document.getElementById('canalRec').innerHTML = out.length
-    ? `<div class="cr-leg"><span><i class="sw" style="background:${C.green}"></i>Leads <i class="sw" style="background:${C.g900};margin-left:10px"></i>Receita</span><span ${tipAttr('<b>Rende</b> = fatia da receita ÷ fatia dos leads.<br>Em destaque quando o canal traz mais receita do que o seu volume de leads.')} style="cursor:help">Rende ⓘ</span></div>`
+    ? `<div class="cr-leg"><span><i class="sw" style="background:${C.green}"></i>Leads <i class="sw" style="background:${C.g900};margin-left:10px"></i>Receita</span></div>`
       + out.map(linha).join('')
     : '<div class="empty">Sem dados para este filtro.</div>';
 }
